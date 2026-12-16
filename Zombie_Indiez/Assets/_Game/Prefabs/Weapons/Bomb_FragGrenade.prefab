@@ -103,8 +103,8 @@ GameObject:
   - component: {fileID: 8295530920743423557}
   - component: {fileID: 6394461963670483728}
   - component: {fileID: 6695059121587982706}
-  - component: {fileID: 2449735247290239462}
-  m_Layer: 0
+  - component: {fileID: 2925096573366502866}
+  m_Layer: 10
   m_Name: Bomb_FragGrenade
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -138,8 +138,8 @@ Rigidbody:
   m_GameObject: {fileID: 3899632339114345994}
   serializedVersion: 5
   m_Mass: 1.2
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_LinearDamping: 0.18
+  m_AngularDamping: 0.48
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -153,7 +153,7 @@ Rigidbody:
   m_ImplicitTensor: 1
   m_UseGravity: 1
   m_IsKinematic: 0
-  m_Interpolate: 0
+  m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 1
 --- !u!135 &8295530920743423557
@@ -349,7 +349,7 @@ MonoBehaviour:
     DissipationDistance: 100
     PropagationSpeed: 343
   DefaultVelocity: {x: 0, y: -1, z: 0}
---- !u!114 &2449735247290239462
+--- !u!114 &2925096573366502866
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -358,15 +358,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 3899632339114345994}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ab23ad22abe2ea4ea965ac2379b2949, type: 3}
+  m_Script: {fileID: 11500000, guid: ce3a8d2166910ff4393610c66b093c34, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ZombieWar.BombProjectile
-  fuseTime: 1.15
-  explosionRadius: 6.5
-  maxDamage: 240
-  minDamage: 95
-  explosionForce: 18
-  upwardsModifier: 1.6
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieWar.Controllers.BombController
+  thoiGianChoNo: 1.15
+  banKinhNo: 6.8
+  damageTamNo: 245
+  damageRiaNo: 95
+  lucHatVang: 860
+  lucNangBom: 1.75
+  doRungCameraNo: 0.88
 --- !u!1 &6466733417777540379
 GameObject:
   m_ObjectHideFlags: 0

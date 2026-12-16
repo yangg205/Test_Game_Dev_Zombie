@@ -9,23 +9,23 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 49fdca13425792d40a5c48bcfe461edd, type: 3}
+  m_Script: {fileID: 11500000, guid: 172b4fd1cc25e534d9dc8413acd30119, type: 3}
   m_Name: Weapon_JackHammer
-  m_EditorClassIdentifier: Assembly-CSharp::ZombieWar.WeaponConfig
-  weaponName: JACKHAMMER
-  shortCode: EXPLOSIVE SG
-  audioIndex: 1
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieWar.Models.WeaponConfig
+  tenVuKhi: JACKHAMMER
+  maNgan: "SHOTGUN N\u1ED4"
+  chiSoAmThanh: 1
   damage: 24
-  fireRate: 1.65
-  pelletsPerShot: 6
-  spreadAngle: 11.5
-  range: 24
-  knockbackForce: 7.5
-  recoilKickBack: 0.16
-  recoilPitchDegrees: 11
-  cameraShakeAmplitude: 0.34
-  muzzleScale: 1.55
-  tracerWidth: 0.085
-  explosiveRounds: 1
-  explosiveRadius: 2.6
+  tocDoBan: 1.65
+  soVienDanToa: 6
+  gocTanDan: 11.5
+  tamBan: 24
+  lucDayLui: 8.2
+  doGiatLui: 0.16
+  gocNangNong: 11
+  doRungCamera: 0.34
+  tiLeTiaLua: 1.55
+  doRongTiaDan: 0.085
+  coDanNoLan: 1
+  banKinhNoLan: 2.6
   modelPrefab: {fileID: 5951658165432402822, guid: 3a6dd3926d136434c9220d261947cf8e, type: 3}

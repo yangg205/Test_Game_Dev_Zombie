@@ -8,11 +8,13 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using Unity.AI.Navigation;
 using Unity.Cinemachine;
 using Unity.Cinemachine.TargetTracking;
-using Unity.AI.Navigation;
+using ZombieWar.Controllers;
+using ZombieWar.Services;
+using ZombieWar.Views;
 
 namespace ZombieWar.EditorTools
 {
@@ -22,115 +24,376 @@ namespace ZombieWar.EditorTools
         private const string Level1Path = "Assets/_Game/Scenes/Level1_MilitaryOutpost.unity";
         private const string Level2Path = "Assets/_Game/Scenes/Level2_HillFortress.unity";
 
-        [MenuItem("ZombieWar/Rebuild All Assets And Scenes")]
-        public static void BuildEverything()
+        // Đường dẫn các tài sản 3D Low-Poly URP mới nhập bổ sung cho bản đồ sinh động
+        private const string PrefabConcreteFence   = "Assets/ithappy/Apocalypse_Free/Prefabs/Props/Concrete_Fence.prefab";
+        private const string PrefabRoadBarrier     = "Assets/ithappy/Apocalypse_Free/Prefabs/Environment/Road_Barrier_01.prefab";
+        private const string PrefabPineApoc        = "Assets/ithappy/Apocalypse_Free/Prefabs/Environment/Pine_01.prefab";
+        private const string PrefabFuelCan         = "Assets/ithappy/Apocalypse_Free/Prefabs/Props/Fuel_Canister.prefab";
+        private const string PrefabFuelCanLit      = "Assets/ithappy/Apocalypse_Free/Prefabs/Props/Fuel_Canister_Lit_01.prefab";
+        private const string PrefabSignsShield     = "Assets/ithappy/Apocalypse_Free/Prefabs/Props/Signs_Shield.prefab";
+        private const string PrefabSpotlight       = "Assets/ithappy/Cartoon_City_Free/Prefabs/Props/Spotlight_02.prefab";
+
+        private const string PrefabMountainBg      = "Assets/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Env/Ground/BackgroundMountains/BackgroundMountainA.prefab";
+        private const string PrefabRockBig         = "Assets/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Env/Rocks/RockBigC.prefab";
+        private const string PrefabRockNorm        = "Assets/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Env/Rocks/RockNormD.prefab";
+        private const string PrefabRockSmall       = "Assets/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Env/Rocks/RockSmallA.prefab";
+        private const string PrefabPineMature      = "Assets/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Env/Trees/Pines/PinesVariantA/PineVariantAMatureB.prefab";
+        private const string PrefabBush            = "Assets/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Env/Bushes/BushA.prefab";
+        private const string PrefabCampfire        = "Assets/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Props/Campfires/CampfireASmall.prefab";
+        private const string PrefabFirewood        = "Assets/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Props/Campfires/FirewoodPileA.prefab";
+
+        private const string PrefabCliff01         = "Assets/PolyOne/Free Modular Terrain/Prefabs/SM_Cliffs_01.prefab";
+        private const string PrefabCliff03         = "Assets/PolyOne/Free Modular Terrain/Prefabs/SM_Cliffs_03.prefab";
+        private const string PrefabCliff06         = "Assets/PolyOne/Free Modular Terrain/Prefabs/SM_Cliffs_06.prefab";
+
+        private const string PrefabRuinArch        = "Assets/EmaceArt/NecroPOLY Dark Corners/Prefabs/Assets/Ruins/EA_Arch_Wall04_Ruin_01b_PRE.prefab";
+        private const string PrefabStoneLantern    = "Assets/EmaceArt/NecroPOLY Dark Corners/Prefabs/Assets/Props/EA_Exterior_Lantern_Solid_01a_PRE.prefab";
+        private const string PrefabCobbleMoss      = "Assets/EmaceArt/NecroPOLY Dark Corners/Prefabs/Assets/Roads/EA01_Env_Road_Cobble_Moss_02c_PRE.prefab";
+
+        // Nhạc nền BGM bản quyền miễn phí từ Unity Asset Store
+        private const string MusicMenuLevel1       = "Assets/Dynamic Music/Audio Files/Wasteland/Parts/Wasteland Menu Loop.wav";
+        private const string MusicMenuLevel2       = "Assets/Dynamic Music/Audio Files/Tension/Parts/Tension Menu Loop.wav";
+        private const string MusicCombatMain       = "Assets/Free Game Music Collection/Action Music/Free Action Track 1 (Loop).wav";
+        private const string MusicBossIntense      = "Assets/LogLog Games/Epic Combat Music Pack - Free/3. Time For a Revenge - 157bpm - LOOP 33s.wav";
+
+        private static TMP_FontAsset _titleFont;
+        private static TMP_FontAsset _bodyFont;
+
+        [MenuItem("ZombieWar/Dựng Lại Toàn Bộ Asset & 2 Màn Chơi (MVC)")]
+        public static void RebuildAll()
         {
             ZombieWarAssetBuilder.BuildAllAssets();
-            BuildLevel1Scene();
-            BuildLevel2Scene();
-            ConfigureBuildSettings();
-            EditorSceneManager.OpenScene(Level1Path, OpenSceneMode.Single);
-            Debug.Log("[ZombieWarSceneBuilder] Level 1 & Level 2 built, NavMesh baked, BuildSettings updated.");
+            BuildBothScenes();
         }
 
-        private static void ConfigureBuildSettings()
+        public static void BuildBothScenes()
         {
+            _titleFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(ZombieWarAssetBuilder.TitleTmpFontPath);
+            _bodyFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(ZombieWarAssetBuilder.BodyTmpFontPath);
+            if (_bodyFont == null) _bodyFont = _titleFont;
+
+            BuildLevel1();
+            BuildLevel2();
+
             EditorBuildSettings.scenes = new[]
             {
                 new EditorBuildSettingsScene(Level1Path, true),
                 new EditorBuildSettingsScene(Level2Path, true)
             };
+            AssetDatabase.SaveAssets();
+
+            EditorSceneManager.OpenScene(Level1Path, OpenSceneMode.Single);
+            Debug.Log("[ZombieWarSceneBuilder] Đã dựng lại hoàn chỉnh Level 1 & Level 2 với Terrain tự nhiên đa lớp, cảnh quan sống động & nhạc nền thích ứng.");
         }
 
-        public static void BuildLevel1Scene()
+        private static void BuildLevel1()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            SetupLightingAndAtmosphere();
-            var envRoot = new GameObject("Environment_Level1");
-            BuildFlatMilitaryOutpost(envRoot.transform);
+            BuildDuskLighting(false);
+            var envRoot = new GameObject("MoiTruong_Man1");
+            Terrain terrain = BuildSculptedTerrain(envRoot.transform, isLevel2: false);
+            BuildAsymmetricMilitaryOutpost(envRoot.transform, terrain);
 
-            // Bake NavMeshSurface over Environment
-            var surface = envRoot.AddComponent<NavMeshSurface>();
-            surface.agentTypeID = 0; // Humanoid
-            surface.collectObjects = CollectObjects.Children;
-            surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
-            surface.BuildNavMesh();
+            // Bake NavMeshSurface bằng PhysicsColliders (AI Navigation 2.0) — TerrainCollider + Obstacle NavMeshModifiers
+            var navSurface = envRoot.AddComponent<NavMeshSurface>();
+            navSurface.agentTypeID = 0;
+            navSurface.collectObjects = CollectObjects.Children;
+            navSurface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+            navSurface.BuildNavMesh();
 
-            // 4-Direction Zombie Spawn Points (North, South, East, West)
-            var spawner = BuildCoreSystemsAndCombat(
+            Vector3[] spawns =
+            {
+                SnapOnTerrain(terrain, -1.5f,  24.5f),   // Bắc (khe đèo)
+                SnapOnTerrain(terrain,  1.5f, -24.5f),   // Nam
+                SnapOnTerrain(terrain, 24.5f,  -1.5f),   // Đông
+                SnapOnTerrain(terrain,-24.5f,   2.0f),   // Tây
+                SnapOnTerrain(terrain, 19.0f,  19.5f),   // Đông Bắc
+                SnapOnTerrain(terrain,-19.5f, -19.0f)    // Tây Nam
+            };
+
+            Vector3 playerPos = SnapOnTerrain(terrain, -1.2f, -0.5f, 0.08f);
+
+            BuildCoreMVCAndCombat(
                 levelIndex: 1,
-                levelName: "LEVEL 1 - MILITARY OUTPOST",
+                levelName: "MÀN 1: TIỀN ĐỒN BỊ ĐỘT KÍCH",
                 nextLevelScene: "Level2_HillFortress",
-                playerSpawnPos: new Vector3(0f, 0.05f, 0f),
-                spawnCoords: new[]
-                {
-                    new Vector3(0f, 0f, 17.5f),   // North
-                    new Vector3(0f, 0f, -17.5f),  // South
-                    new Vector3(17.5f, 0f, 0f),   // East
-                    new Vector3(-17.5f, 0f, 0f),  // West
-                    new Vector3(15.5f, 0f, 15.5f),    // NE
-                    new Vector3(-15.5f, 0f, -15.5f)   // SW
-                },
-                enableGiantBoss: false);
+                playerSpawnPos: playerPos,
+                spawnCoords: spawns,
+                enableGiantBoss: false,
+                menuCamRadius: 15.8f,
+                menuCamHeight: 8.8f);
 
-            EditorSceneManager.MarkSceneDirty(scene);
+            VerifyNavMeshReachability("Level 1", spawns, playerPos);
+
             EditorSceneManager.SaveScene(scene, Level1Path);
-            Debug.Log($"[ZombieWarSceneBuilder] Saved {Level1Path} (NavMeshData={(surface.navMeshData != null ? "OK" : "NULL")})");
         }
 
-        public static void BuildLevel2Scene()
+        private static void BuildLevel2()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            SetupLightingAndAtmosphere();
-            var envRoot = new GameObject("Environment_Level2");
-            BuildSlopedHillFortress(envRoot.transform);
+            BuildDuskLighting(true);
+            var envRoot = new GameObject("MoiTruong_Man2");
+            Terrain terrain = BuildSculptedTerrain(envRoot.transform, isLevel2: true);
+            BuildAsymmetricHillFortress(envRoot.transform, terrain);
 
-            var surface = envRoot.AddComponent<NavMeshSurface>();
-            surface.agentTypeID = 0; // Humanoid
-            surface.collectObjects = CollectObjects.Children;
-            surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
-            surface.BuildNavMesh();
+            var navSurface = envRoot.AddComponent<NavMeshSurface>();
+            navSurface.agentTypeID = 0;
+            navSurface.collectObjects = CollectObjects.Children;
+            navSurface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+            navSurface.BuildNavMesh();
 
-            // Player starts on the elevated central fortress platform (y = 2.65), zombies charge up all 4 ramps + Giant Boss!
-            BuildCoreSystemsAndCombat(
+            Vector3[] spawns =
+            {
+                SnapOnTerrain(terrain,  2.8f,  25.0f),   // Bắc
+                SnapOnTerrain(terrain, -2.0f, -25.0f),   // Nam
+                SnapOnTerrain(terrain, 25.0f,  -2.0f),   // Đông
+                SnapOnTerrain(terrain,-25.0f,   2.4f),   // Tây
+                SnapOnTerrain(terrain, 21.5f,  20.0f),   // Đông Bắc
+                SnapOnTerrain(terrain,-21.5f, -20.5f)    // Tây Nam
+            };
+
+            Vector3 playerPos = new Vector3(0.5f, 2.68f, 0.2f);
+
+            BuildCoreMVCAndCombat(
                 levelIndex: 2,
-                levelName: "LEVEL 2 - HILL FORTRESS (BOSS)",
+                levelName: "MÀN 2: PHÁO ĐÀI ĐỒI CỔ + BOSS",
                 nextLevelScene: "",
-                playerSpawnPos: new Vector3(0f, 2.65f, 0f),
-                spawnCoords: new[]
-                {
-                    new Vector3(0f, 0f, 18.5f),
-                    new Vector3(0f, 0f, -18.5f),
-                    new Vector3(18.5f, 0f, 0f),
-                    new Vector3(-18.5f, 0f, 0f),
-                    new Vector3(16.5f, 0f, -16.5f),
-                    new Vector3(-16.5f, 0f, 16.5f)
-                },
-                enableGiantBoss: true);
+                playerSpawnPos: playerPos,
+                spawnCoords: spawns,
+                enableGiantBoss: true,
+                menuCamRadius: 18.0f,
+                menuCamHeight: 10.6f);
 
-            EditorSceneManager.MarkSceneDirty(scene);
+            VerifyNavMeshReachability("Level 2", spawns, new Vector3(0.5f, 2.65f, 0.2f));
+
             EditorSceneManager.SaveScene(scene, Level2Path);
-            Debug.Log($"[ZombieWarSceneBuilder] Saved {Level2Path} (NavMeshData={(surface.navMeshData != null ? "OK" : "NULL")})");
         }
 
-        private static void SetupLightingAndAtmosphere()
+        private static void VerifyNavMeshReachability(string label, Vector3[] spawns, Vector3 goal)
         {
-            var lightingRoot = new GameObject("Lighting_And_Atmosphere");
+            int ok = 0;
+            foreach (var sp in spawns)
+            {
+                var path = new NavMeshPath();
+                if (NavMesh.CalculatePath(sp, goal, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete)
+                    ok++;
+                else
+                    Debug.LogWarning($"[NavMeshCheck] {label}: Điểm spawn {sp} bị {path.status}!");
+            }
+            Debug.Log($"[NavMeshCheck] {label}: {ok}/{spawns.Length} hướng spawn đạt PathComplete tới mục tiêu {goal}");
+        }
 
-            // Directional Dusk Key Light
-            var sunGo = new GameObject("Directional_DuskKeyLight");
+        // ==================== ĐỊA HÌNH TERRAIN ĐIÊU KHẮC TỰ NHIÊN ĐA LỚP ====================
+
+        private static Terrain BuildSculptedTerrain(Transform parent, bool isLevel2)
+        {
+            string dataPath = isLevel2
+                ? "Assets/_Game/Data/Terrain_Level2.asset"
+                : "Assets/_Game/Data/Terrain_Level1.asset";
+
+            if (AssetDatabase.LoadAssetAtPath<TerrainData>(dataPath) != null)
+                AssetDatabase.DeleteAsset(dataPath);
+
+            const float worldSize = 180f;
+            const float halfSize = worldSize * 0.5f;
+            const float maxHeight = 26f;
+            const int hRes = 257;
+            const int aRes = 256;
+
+            var tData = new TerrainData
+            {
+                heightmapResolution = hRes,
+                alphamapResolution = aRes,
+                size = new Vector3(worldSize, maxHeight, worldSize)
+            };
+
+            // Gắn 4 lớp chất liệu hữu cơ chuẩn URP (Đất nén / Đường nhựa nứt / Cỏ khô / Đá vách núi)
+            var layers = new[]
+            {
+                AssetDatabase.LoadAssetAtPath<TerrainLayer>("Assets/_Game/Materials/TerrainLayers/TL_WastelandDirt.terrainlayer"),
+                AssetDatabase.LoadAssetAtPath<TerrainLayer>("Assets/_Game/Materials/TerrainLayers/TL_CrackedAsphalt.terrainlayer"),
+                AssetDatabase.LoadAssetAtPath<TerrainLayer>("Assets/_Game/Materials/TerrainLayers/TL_DryGrass.terrainlayer"),
+                AssetDatabase.LoadAssetAtPath<TerrainLayer>("Assets/_Game/Materials/TerrainLayers/TL_CanyonRock.terrainlayer")
+            };
+            tData.terrainLayers = layers;
+
+            // 1. Điêu khắc bản đồ độ cao (Heightmap): vùng chiến đấu mượt + rìa thung lũng núi non bao quanh không còn mép lơ lửng
+            float[,] heights = new float[hRes, hRes];
+            float seedOff = isLevel2 ? 31.7f : 11.3f;
+
+            for (int iz = 0; iz < hRes; iz++)
+            {
+                float wz = (iz / (float)(hRes - 1)) * worldSize - halfSize;
+                for (int ix = 0; ix < hRes; ix++)
+                {
+                    float wx = (ix / (float)(hRes - 1)) * worldSize - halfSize;
+                    float dist = Mathf.Sqrt(wx * wx + wz * wz);
+                    float maxAxis = Mathf.Max(Mathf.Abs(wx), Mathf.Abs(wz));
+
+                    float h = 0f;
+
+                    // Gợn đất tự nhiên cực nhẹ ở rìa sân chơi (tránh phẳng lì như mặt lưới nhưng vẫn bắn rất mượt)
+                    float microNoise = (Mathf.PerlinNoise(wx * 0.075f + seedOff, wz * 0.075f + seedOff) - 0.5f) * 0.22f;
+                    float playableMask = SmoothRange(11f, 26f, dist) * (1f - SmoothRange(25f, 30f, maxAxis));
+                    if (!isLevel2)
+                        h += Mathf.Max(0f, microNoise * 0.45f) * playableMask;
+
+                    // Màn 2: đắp gờ đất đá tự nhiên ôm chân thành pháo đài (chừa sạch 4 lối chân dốc!)
+                    if (isLevel2)
+                    {
+                        bool inRampCorridor =
+                            (Mathf.Abs(wx + 2.0f) < 4.5f && wz < -6.2f && wz > -17.5f) ||
+                            (Mathf.Abs(wz + 2.4f) < 4.0f && wx > 6.5f && wx < 17.5f) ||
+                            (Mathf.Abs(wz - 2.2f) < 4.0f && wx < -6.5f && wx > -17.5f) ||
+                            (Mathf.Abs(wx + 2.6f) < 3.8f && wz > 6.2f && wz < 17.5f);
+
+                        if (!inRampCorridor)
+                        {
+                            float dxBox = Mathf.Max(0f, Mathf.Abs(wx) - 7.6f);
+                            float dzBox = Mathf.Max(0f, Mathf.Abs(wz) - 7.2f);
+                            float dFort = Mathf.Sqrt(dxBox * dxBox + dzBox * dzBox);
+                            if (dFort > 0.01f && dFort < 4.2f)
+                            {
+                                float skirt = (1f - SmoothRange(0.3f, 4.0f, dFort)) * 1.45f;
+                                float crag = 0.75f + 0.5f * Mathf.PerlinNoise(wx * 0.25f + 9f, wz * 0.25f + 4f);
+                                h = Mathf.Max(h, skirt * crag);
+                            }
+                        }
+                    }
+
+                    // Vành đai đồi núi hẻm núi tự nhiên từ rìa ngoài 30.5m -> 76m (xóa sạch cảm giác bản đồ nổi giữa hư không!)
+                    float rimT = SmoothRange(30.5f, 76f, maxAxis);
+                    if (rimT > 0.001f)
+                    {
+                        // Chừa 4 khe đèo tự nhiên phía Bắc/Nam/Đông/Tây để đường zombie tràn vào có lý do địa hình
+                        float passN = Mathf.Exp(-Mathf.Pow(wx / 7.5f, 2f)) * (wz > 0f ? 1f : 0f);
+                        float passS = Mathf.Exp(-Mathf.Pow(wx / 7.5f, 2f)) * (wz < 0f ? 1f : 0f);
+                        float passE = Mathf.Exp(-Mathf.Pow(wz / 7.5f, 2f)) * (wx > 0f ? 1f : 0f);
+                        float passW = Mathf.Exp(-Mathf.Pow(wz / 7.5f, 2f)) * (wx < 0f ? 1f : 0f);
+                        float passCarve = Mathf.Clamp01(passN + passS + passE + passW) * (1f - SmoothRange(44f, 68f, maxAxis));
+
+                        float ridge1 = Mathf.PerlinNoise(wx * 0.028f + seedOff, wz * 0.028f + seedOff);
+                        float ridge2 = Mathf.PerlinNoise(wx * 0.07f + 51.2f, wz * 0.07f + 19.8f);
+                        float ridgeSharp = 1f - Mathf.Abs(ridge1 * 2f - 1f);
+                        float hillBase = (isLevel2 ? 15.5f : 12.8f) * rimT;
+                        float hillVar = (ridgeSharp * 8.5f + ridge2 * 3.8f) * rimT;
+                        float rimHeight = (hillBase + hillVar) * (1f - passCarve * 0.68f);
+                        h = Mathf.Max(h, rimHeight);
+                    }
+
+                    heights[iz, ix] = Mathf.Clamp01(h / maxHeight);
+                }
+            }
+            tData.SetHeights(0, 0, heights);
+
+            // 2. Vẽ bản đồ chất liệu đa lớp (Alphamap): đường mòn, sân đất nén, mảng cỏ khô bụi & vách đá theo độ dốc!
+            float[,,] alpha = new float[aRes, aRes, 4];
+            for (int iz = 0; iz < aRes; iz++)
+            {
+                float nz = iz / (float)(aRes - 1);
+                float wz = nz * worldSize - halfSize;
+                for (int ix = 0; ix < aRes; ix++)
+                {
+                    float nx = ix / (float)(aRes - 1);
+                    float wx = nx * worldSize - halfSize;
+
+                    float slope = tData.GetSteepness(nx, nz);
+                    float yVal = tData.GetInterpolatedHeight(nx, nz);
+                    float nOrganic = Mathf.PerlinNoise(wx * 0.11f + seedOff, wz * 0.11f + seedOff);
+                    float nDetail  = Mathf.PerlinNoise(wx * 0.24f + 77f, wz * 0.24f + 33f);
+
+                    // Lớp 3: Đá vách núi tự động hiện ở mọi sườn dốc & đỉnh đồi
+                    float wRock = SmoothRange(11f, 26f, slope) * 0.95f
+                                + SmoothRange(5.0f, 13.5f, yVal) * (0.45f + nOrganic * 0.40f);
+                    wRock = Mathf.Clamp01(wRock);
+
+                    // Lớp 1: Đường nhựa / đá chiến thuật nối 4 ngả đèo vào trung tâm căn cứ
+                    float jitterX = (nOrganic - 0.5f) * 2.4f;
+                    float jitterZ = (nDetail - 0.5f) * 2.4f;
+                    float roadW = isLevel2 ? 3.2f : 4.2f;
+                    float inCrossRoad = Mathf.Max(
+                        1f - SmoothRange(roadW * 0.55f, roadW + 1.8f, Mathf.Abs(wx + jitterX)),
+                        1f - SmoothRange(roadW * 0.55f, roadW + 1.8f, Mathf.Abs(wz + jitterZ)));
+                    float inCenterPlaza = 1f - SmoothRange(9.5f, 15.5f, Mathf.Sqrt(wx * wx + wz * wz) + (nOrganic - 0.5f) * 3.0f);
+                    float insideArena = 1f - SmoothRange(28f, 38f, Mathf.Max(Mathf.Abs(wx), Mathf.Abs(wz)));
+                    float wRoad = Mathf.Clamp01(Mathf.Max(inCrossRoad * 0.88f, isLevel2 ? 0f : inCenterPlaza * 0.92f)) * insideArena * (1f - wRock);
+                    wRoad *= Mathf.Lerp(0.62f, 1.0f, nDetail);
+
+                    // Lớp 2: Cỏ khô & rêu bụi ở mảng ngoài đường, quanh rìa căn cứ và chân đồi
+                    float grassNoise = Mathf.PerlinNoise(wx * 0.085f + 41.3f, wz * 0.085f + 88.1f);
+                    float grassThreshold = isLevel2 ? 0.40f : 0.46f;
+                    float wGrass = SmoothRange(grassThreshold, grassThreshold + 0.28f, grassNoise) * (1f - wRoad * 0.85f) * (1f - wRock * 0.78f);
+                    wGrass *= SmoothRange(7.5f, 15f, Mathf.Sqrt(wx * wx + wz * wz));
+
+                    // Lớp 0: Đất nén hoang mạc làm nền chủ đạo kết nối mọi thứ
+                    float wDirt = Mathf.Max(0.08f, 1f - Mathf.Clamp01(wRoad + wGrass + wRock));
+
+                    float sum = wDirt + wRoad + wGrass + wRock;
+                    alpha[iz, ix, 0] = wDirt / sum;
+                    alpha[iz, ix, 1] = wRoad / sum;
+                    alpha[iz, ix, 2] = wGrass / sum;
+                    alpha[iz, ix, 3] = wRock / sum;
+                }
+            }
+            tData.SetAlphamaps(0, 0, alpha);
+
+            AssetDatabase.CreateAsset(tData, dataPath);
+            AssetDatabase.SaveAssets();
+
+            var terrainGo = Terrain.CreateTerrainGameObject(tData);
+            terrainGo.name = isLevel2 ? "DiaHinh_ThungLungPhaoDai" : "DiaHinh_TienDonHoangMac";
+            terrainGo.transform.SetParent(parent, false);
+            terrainGo.transform.position = new Vector3(-halfSize, 0f, -halfSize);
+            int groundLayer = LayerMask.NameToLayer("Ground");
+            if (groundLayer >= 0) terrainGo.layer = groundLayer;
+
+            var terrain = terrainGo.GetComponent<Terrain>();
+            terrain.heightmapPixelError = 5f;
+            terrain.basemapDistance = 200f;
+            terrain.shadowCastingMode = ShadowCastingMode.On;
+            terrain.drawInstanced = true;
+
+            var tMat = AssetDatabase.LoadAssetAtPath<Material>("Packages/com.unity.render-pipelines.universal/Runtime/Materials/TerrainLit.mat");
+            if (tMat != null)
+                terrain.materialTemplate = tMat;
+
+            return terrain;
+        }
+
+        private static float SmoothRange(float edge0, float edge1, float x)
+        {
+            if (Mathf.Approximately(edge1, edge0)) return x >= edge1 ? 1f : 0f;
+            float t = Mathf.Clamp01((x - edge0) / (edge1 - edge0));
+            return t * t * (3f - 2f * t);
+        }
+
+        private static Vector3 SnapOnTerrain(Terrain terrain, float x, float z, float yOffset = 0f)
+        {
+            float y = terrain != null ? terrain.SampleHeight(new Vector3(x, 0f, z)) + terrain.transform.position.y : 0f;
+            return new Vector3(x, y + yOffset, z);
+        }
+
+        // ==================== ÁNH SÁNG HOÀNG HÔN & BẦU KHÔNG KHÍ ====================
+
+        private static void BuildDuskLighting(bool isLevel2)
+        {
+            var lightingRoot = new GameObject("AnhSang_HoangHon");
+
+            // Đèn mặt trời hoàng hôn ấm áp nghiêng góc tạo bóng đổ dài rõ khối trên địa hình & vách đá
+            var sunGo = new GameObject("MatTroi_HoangHon");
             sunGo.transform.SetParent(lightingRoot.transform, false);
-            sunGo.transform.rotation = Quaternion.Euler(44f, -35f, 0f);
+            sunGo.transform.rotation = Quaternion.Euler(isLevel2 ? 38f : 42f, isLevel2 ? -46f : -36f, 0f);
             var sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = ZombieWarPalette.DuskKeyLight;
-            sun.intensity = 1.72f;
+            sun.intensity = isLevel2 ? 1.55f : 1.68f;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 0.68f;
+            sun.shadowBias = 0.05f;
+            sun.shadowNormalBias = 0.35f;
 
-            // Gradient Ambient + Dusk Fog + Custom Skybox (never default gray/sky!)
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = ZombieWarPalette.AmbientSky;
             RenderSettings.ambientEquatorColor = ZombieWarPalette.AmbientEquator;
@@ -138,14 +401,13 @@ namespace ZombieWar.EditorTools
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = ZombieWarPalette.DuskFog;
-            RenderSettings.fogStartDistance = 26f;
-            RenderSettings.fogEndDistance = 72f;
+            RenderSettings.fogStartDistance = 32f;
+            RenderSettings.fogEndDistance = 132f;
 
             var skyMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_DuskSkybox.mat");
             if (skyMat != null)
                 RenderSettings.skybox = skyMat;
 
-            // Global URP Post-Processing Volume
             var volGo = new GameObject("Global_URP_Volume");
             volGo.transform.SetParent(lightingRoot.transform, false);
             var vol = volGo.AddComponent<Volume>();
@@ -153,173 +415,543 @@ namespace ZombieWar.EditorTools
             vol.priority = 1f;
             vol.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/_Game/Settings/ZombieWarVolumeProfile.asset");
 
-            // Tactical Camp Warm Floodlights (give warm/cool contrast across the outpost)
-            Vector3[] lampPositions =
-            {
-                new Vector3(-11f, 5.2f, 11f),
-                new Vector3(11f, 5.2f, -11f),
-                new Vector3(11f, 5.2f, 11f),
-                new Vector3(-11f, 5.2f, -11f)
-            };
-            for (int i = 0; i < lampPositions.Length; i++)
-            {
-                var lamp = new GameObject($"CampFloodlight_{i + 1}");
-                lamp.transform.SetParent(lightingRoot.transform, false);
-                lamp.transform.position = lampPositions[i];
-                var pt = lamp.AddComponent<Light>();
-                pt.type = LightType.Point;
-                pt.color = ZombieWarPalette.CampLampWarm;
-                pt.intensity = 16f;
-                pt.range = 18f;
-                pt.shadows = LightShadows.None;
-            }
-
-            // Ambient Dusk Embers / Dust Motes (makes the battlefield feel alive)
-            var motesGo = new GameObject("Ambient_DuskEmbers");
+            // Hạt tàn lửa / bụi hoàng hôn bay lơ lửng tạo chiều sâu không gian
+            var motesGo = new GameObject("TanLua_HoangHon");
             motesGo.transform.SetParent(lightingRoot.transform, false);
-            motesGo.transform.position = new Vector3(0f, 3.5f, 0f);
+            motesGo.transform.position = new Vector3(0f, 3.8f, 0f);
             var ps = motesGo.AddComponent<ParticleSystem>();
             var main = ps.main;
             main.loop = true;
             main.playOnAwake = true;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(4f, 7f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.4f, 1.1f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.24f);
-            main.startColor = new Color(1f, 0.65f, 0.28f, 0.65f);
-            main.maxParticles = 45;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(4.5f, 8.0f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.35f, 1.0f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.11f, 0.24f);
+            main.startColor = new Color(ZombieWarPalette.CampLampWarm.r, ZombieWarPalette.CampLampWarm.g, ZombieWarPalette.CampLampWarm.b, 0.62f);
+            main.maxParticles = 60;
             var em = ps.emission;
-            em.rateOverTime = 8f;
+            em.rateOverTime = 11f;
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(44f, 4f, 44f);
+            shape.scale = new Vector3(52f, 4.5f, 52f);
             var rend = motesGo.GetComponent<ParticleSystemRenderer>();
             rend.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_ParticleAdditive.mat");
             rend.shadowCastingMode = ShadowCastingMode.Off;
         }
 
-        private static void BuildFlatMilitaryOutpost(Transform parent)
+        private static Light AddAccentLight(Transform parent, string name, Vector3 pos, Color col, float intensity, float range)
         {
-            var groundMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_ArenaGround.mat");
-            var padMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_CommandPad.mat");
-            var stripeMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_HazardStripe.mat");
-
-            // Main flat ground (64m x 64m)
-            CreateBox(parent, "ArenaGround", new Vector3(0f, -0.5f, 0f), new Vector3(64f, 1f, 64f), groundMat, true);
-
-            // Central Tactical Helipad / Command Pad
-            CreateBox(parent, "CentralCommandPad", new Vector3(0f, 0.01f, 0f), new Vector3(13f, 0.04f, 13f), padMat, false);
-            CreateBox(parent, "PadBorder_N", new Vector3(0f, 0.035f, 6.4f), new Vector3(13f, 0.02f, 0.25f), stripeMat, false);
-            CreateBox(parent, "PadBorder_S", new Vector3(0f, 0.035f, -6.4f), new Vector3(13f, 0.02f, 0.25f), stripeMat, false);
-            CreateBox(parent, "PadBorder_E", new Vector3(6.4f, 0.035f, 0f), new Vector3(0.25f, 0.02f, 13f), stripeMat, false);
-            CreateBox(parent, "PadBorder_W", new Vector3(-6.4f, 0.035f, 0f), new Vector3(0.25f, 0.02f, 13f), stripeMat, false);
-
-            // Invisible Perimeter Colliders (keep player inside 27.5m arena while allowing zombies to enter from 24.5m lanes)
-            CreateInvisibleBoundary(parent, new Vector3(0f, 2f, 28.5f), new Vector3(58f, 4f, 1f));
-            CreateInvisibleBoundary(parent, new Vector3(0f, 2f, -28.5f), new Vector3(58f, 4f, 1f));
-            CreateInvisibleBoundary(parent, new Vector3(28.5f, 2f, 0f), new Vector3(1f, 4f, 58f));
-            CreateInvisibleBoundary(parent, new Vector3(-28.5f, 2f, 0f), new Vector3(1f, 4f, 58f));
-
-            // --- Tactical Cover Obstacles (Level 1 flat arena with navigable cover lanes!) ---
-            // Low barriers flanking the central pad (clear wide passages so zombies never get stuck)
-            PlaceMilitaryProp(parent, "Decorations/Barrier_007.prefab", new Vector3(0f, 0f, 10.5f), 0f, true);
-            PlaceMilitaryProp(parent, "Decorations/Barrier_007.prefab", new Vector3(0f, 0f, -10.5f), 180f, true);
-            PlaceMilitaryProp(parent, "Decorations/Barrier_007.prefab", new Vector3(10.5f, 0f, 0f), 90f, true);
-            PlaceMilitaryProp(parent, "Decorations/Barrier_007.prefab", new Vector3(-10.5f, 0f, 0f), -90f, true);
-
-            // Corner military vehicles & supply crates (distinct landmarks in each quadrant)
-            PlaceMilitaryProp(parent, "Vehicles/Hummer_003.prefab", new Vector3(-11.5f, 0f, 11.5f), 135f, true);
-            PlaceMilitaryProp(parent, "Vehicles/Generator_004.prefab", new Vector3(12f, 0f, 10f), -45f, true);
-            PlaceMilitaryProp(parent, "Decorations/Box_022.prefab", new Vector3(11.5f, 0f, -10.5f), 20f, true);
-            PlaceMilitaryProp(parent, "Decorations/Box_005.prefab", new Vector3(13.2f, 0f, -10.2f), 5f, true);
-            PlaceMilitaryProp(parent, "Decorations/Barrel_005.prefab", new Vector3(10.4f, 0f, -11.4f), 0f, true);
-            PlaceMilitaryProp(parent, "Decorations/Barrier_006.prefab", new Vector3(-11.5f, 0f, -11f), 45f, true);
-            PlaceMilitaryProp(parent, "Decorations/Tires_001.prefab", new Vector3(-8.5f, 0f, 12.2f), 0f, true);
-            PlaceMilitaryProp(parent, "Decorations/Hedgehog_001.prefab", new Vector3(7.8f, 0f, 14.5f), 25f, true);
-            PlaceMilitaryProp(parent, "Decorations/Hedgehog_001.prefab", new Vector3(-7.8f, 0f, -14.5f), 15f, true);
-            PlaceMilitaryProp(parent, "Decorations/Box_003.prefab", new Vector3(-14.5f, 0f, 4.5f), 85f, true);
-            PlaceMilitaryProp(parent, "Decorations/Barrel_005.prefab", new Vector3(14.5f, 0f, -4.5f), 0f, true);
-
-            // Outer Perimeter Military Base Landmarks (Tents, Watchtowers, Radiostation, Tank, Helicopter)
-            PlaceMilitaryProp(parent, "Buildings/Tower_003.prefab", new Vector3(-22f, 0f, 22f), 45f, true);
-            PlaceMilitaryProp(parent, "Buildings/Tower_003.prefab", new Vector3(22f, 0f, -22f), -135f, true);
-            PlaceMilitaryProp(parent, "Buildings/Tent_002.prefab", new Vector3(21f, 0f, 14f), -90f, true);
-            PlaceMilitaryProp(parent, "Buildings/Tent_010.prefab", new Vector3(-21f, 0f, -13f), 90f, true);
-            PlaceMilitaryProp(parent, "Buildings/Radiostation_001.prefab", new Vector3(-15f, 0f, 22f), 0f, true);
-            PlaceMilitaryProp(parent, "Vehicles/Tank_006.prefab", new Vector3(17f, 0f, -21f), -40f, true);
-            PlaceMilitaryProp(parent, "Vehicles/Helicopter_001.prefab", new Vector3(-20f, 0f, 15.5f), 55f, true);
-
-            // Perimeter Barricades framing the 4 zombie approach gates (leaving 10m wide open entry corridors N/S/E/W)
-            float[] gateSides = { -16f, -9.5f, 9.5f, 16f };
-            foreach (float x in gateSides)
-            {
-                PlaceMilitaryProp(parent, "Decorations/Barrier_007.prefab", new Vector3(x, 0f, 27f), 0f, true);
-                PlaceMilitaryProp(parent, "Decorations/Barrier_007.prefab", new Vector3(x, 0f, -27f), 180f, true);
-                PlaceMilitaryProp(parent, "Decorations/Barrier_007.prefab", new Vector3(27f, 0f, x), 90f, true);
-                PlaceMilitaryProp(parent, "Decorations/Barrier_007.prefab", new Vector3(-27f, 0f, x), -90f, true);
-            }
-
-            // Desert/Outpost foliage accents (no collider needed)
-            PlaceMilitaryProp(parent, "Decorations/Grass_008.prefab", new Vector3(16f, 0f, 6f), 15f, false);
-            PlaceMilitaryProp(parent, "Decorations/Grass_003.prefab", new Vector3(-16f, 0f, -5f), 40f, false);
-            PlaceMilitaryProp(parent, "Decorations/Cactus_002.prefab", new Vector3(18f, 0f, 23f), 0f, false);
-            PlaceMilitaryProp(parent, "Decorations/Cactus_001.prefab", new Vector3(-18f, 0f, -23f), 0f, false);
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            var pt = go.AddComponent<Light>();
+            pt.type = LightType.Point;
+            pt.color = col;
+            pt.intensity = intensity;
+            pt.range = range;
+            pt.shadows = LightShadows.None;
+            return pt;
         }
 
-        private static void BuildSlopedHillFortress(Transform parent)
+        // ==================== MÀN 1: TIỀN ĐỒN QUÂN SỰ HOANG MẠC ====================
+
+        private static void BuildAsymmetricMilitaryOutpost(Transform parent, Terrain terrain)
         {
-            var groundMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_ArenaGround.mat");
+            var padMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_CommandPad.mat");
+            var stripeMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_HazardStripe.mat");
+            var wallMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_FortWall.mat");
+            var gunDark = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_GunMetal.mat");
+
+            // 1. Sân đáp trực thăng / quảng trường chỉ huy bằng bê tông nứt tự nhiên (KHÔNG kẻ ô lưới!)
+            var padRoot = new GameObject("SanChiHuy_TrungTam");
+            padRoot.transform.SetParent(parent, false);
+            padRoot.transform.position = SnapOnTerrain(terrain, -1.2f, -0.5f, 0.02f);
+            padRoot.transform.rotation = Quaternion.Euler(0f, 7f, 0f);
+            // Bệ đá viền vát cấp độ dưới + mặt bê tông chính
+            CreateBox(padRoot.transform, "VienBeTongDuoi", new Vector3(0f, -0.02f, 0f), new Vector3(13.2f, 0.08f, 11.8f), wallMat, false);
+            CreateBox(padRoot.transform, "NenBeTongChinh", new Vector3(0f, 0.03f, 0f), new Vector3(12.2f, 0.06f, 10.8f), padMat, false);
+            // Ký hiệu chữ H mờ gọn ở tâm sân đáp + 4 góc vạch cảnh báo tinh tế (thay vì đóng khung vàng cứng nhắc!)
+            CreateBox(padRoot.transform, "Helipad_H_L", new Vector3(-1.35f, 0.065f, 0f), new Vector3(0.32f, 0.015f, 3.8f), stripeMat, false);
+            CreateBox(padRoot.transform, "Helipad_H_R", new Vector3( 1.35f, 0.065f, 0f), new Vector3(0.32f, 0.015f, 3.8f), stripeMat, false);
+            CreateBox(padRoot.transform, "Helipad_H_M", new Vector3( 0.00f, 0.065f, 0f), new Vector3(2.80f, 0.015f, 0.32f), stripeMat, false);
+            // 4 góc vạch ngắn + cọc neo kim loại
+            float[] cx = { -5.6f, 5.6f };
+            float[] cz = { -4.9f, 4.9f };
+            foreach (float sx in cx)
+            {
+                foreach (float sz in cz)
+                {
+                    CreateBox(padRoot.transform, "GocCanhBaoX", new Vector3(sx - Mathf.Sign(sx) * 0.65f, 0.065f, sz), new Vector3(1.4f, 0.015f, 0.22f), stripeMat, false);
+                    CreateBox(padRoot.transform, "GocCanhBaoZ", new Vector3(sx, 0.065f, sz - Mathf.Sign(sz) * 0.65f), new Vector3(0.22f, 0.015f, 1.4f), stripeMat, false);
+                    CreateBox(padRoot.transform, "CocGoc", new Vector3(sx * 1.03f, 0.24f, sz * 1.03f), new Vector3(0.28f, 0.42f, 0.28f), gunDark, false);
+                }
+            }
+
+            // Rào vô hình giữ người chơi trong lòng chảo 58x58m
+            CreateInvisibleBoundary(parent, new Vector3(0f, 3f, 28.5f), new Vector3(58f, 6f, 1f));
+            CreateInvisibleBoundary(parent, new Vector3(0f, 3f, -28.5f), new Vector3(58f, 6f, 1f));
+            CreateInvisibleBoundary(parent, new Vector3(28.5f, 3f, 0f), new Vector3(1f, 6f, 58f));
+            CreateInvisibleBoundary(parent, new Vector3(-28.5f, 3f, 0f), new Vector3(1f, 6f, 58f));
+
+            // === CỤM 1 (TÂY BẮC): BÃI TRỰC THĂNG CỨU HỘ RƠI BỐC KHÓI ===
+            var heli = PlaceMilitaryProp(parent, "Vehicles/Helicopter_001.prefab", SnapOnTerrain(terrain, -18.2f, 15.2f, -0.05f), 62f, true, 0.78f);
+            if (heli != null) heli.transform.rotation = Quaternion.Euler(-5f, 62f, 8f);
+            PlaceVfxInstance(parent, "Assets/_Game/Prefabs/VFX/VFX_WreckSmoke.prefab", SnapOnTerrain(terrain, -17.6f, 15.4f, 1.45f), 1.15f);
+            PlaceMilitaryProp(parent, "Vehicles/Blade_001.prefab", SnapOnTerrain(terrain, -13.8f, 19.6f, 0.06f), 28f, false);
+            PlaceMilitaryProp(parent, "Vehicles/Blade_002.prefab", SnapOnTerrain(terrain, -21.4f, 10.4f, 0.06f), -44f, false);
+            PlaceMilitaryProp(parent, "Vehicles/Door_003.prefab", SnapOnTerrain(terrain, -14.2f, 10.2f, 0.05f), 112f, false);
+            PlaceMilitaryProp(parent, "Vehicles/Generator_004.prefab", SnapOnTerrain(terrain, -10.4f, 18.8f), -35f, true);
+            PlaceMilitaryProp(parent, "Decorations/Box_003.prefab", SnapOnTerrain(terrain, -9.4f, 17.5f), 22f, true);
+            PlaceBurningBarrel(parent, SnapOnTerrain(terrain, -9.8f, 12.6f), 16f, 18f);
+            PlaceMilitaryProp(parent, "Decorations/Barrel_005.prefab", SnapOnTerrain(terrain, -9.0f, 13.4f), 80f, true);
+            PlaceMilitaryProp(parent, "Decorations/Barrier_006.prefab", SnapOnTerrain(terrain, -8.2f, 8.6f), 38f, true);
+            PlaceAsset(parent, PrefabRoadBarrier, SnapOnTerrain(terrain, -13.6f, 7.6f), 26f, 1.05f, true);
+            PlaceSpotlightPole(parent, SnapOnTerrain(terrain, -11.4f, 11.4f), -40f, 0.88f, ZombieWarPalette.CampLampWarm, 18f, 20f);
+
+            // === CỤM 2 (ĐÔNG NAM): CHỐT XE TĂNG CỐ THỦ, SÚNG MÁY & HỐ SÚNG CỐI ===
+            PlaceMilitaryProp(parent, "Vehicles/Tank_006.prefab", SnapOnTerrain(terrain, 15.2f, -15.2f), -46f, true, 0.84f);
+            PlaceMilitaryProp(parent, "Decorations/Hedgehog_001.prefab", SnapOnTerrain(terrain, 10.6f, -11.4f), 22f, true);
+            PlaceMilitaryProp(parent, "Decorations/Hedgehog_001.prefab", SnapOnTerrain(terrain, 15.4f, -8.2f), 65f, true);
+            PlaceMilitaryProp(parent, "Decorations/Hedgehog_001.prefab", SnapOnTerrain(terrain, 8.8f, -19.2f), 12f, true);
+            PlaceMilitaryProp(parent, "Decorations/Mortar_001.prefab", SnapOnTerrain(terrain, 11.4f, -16.8f), -32f, true);
+            PlaceMilitaryProp(parent, "Vehicles/Machine_gun_005.prefab", SnapOnTerrain(terrain, 12.5f, -6.4f), -52f, false);
+            PlaceMilitaryProp(parent, "Vehicles/Protection_001.prefab", SnapOnTerrain(terrain, 11.6f, -13.5f), -40f, false);
+            PlaceMilitaryProp(parent, "Decorations/Box_022.prefab", SnapOnTerrain(terrain, 9.4f, -15.6f), 18f, true);
+            PlaceMilitaryProp(parent, "Decorations/Box_005.prefab", SnapOnTerrain(terrain, 8.1f, -14.8f), -12f, true);
+            PlaceMilitaryProp(parent, "Decorations/Barrier_008.prefab", SnapOnTerrain(terrain, 12.2f, -5.6f), 74f, true);
+            PlaceBurningBarrel(parent, SnapOnTerrain(terrain, 10.2f, -8.5f), 14f, 17f);
+            PlaceAsset(parent, PrefabRoadBarrier, SnapOnTerrain(terrain, 18.2f, -9.8f), 124f, 1.05f, true);
+
+            // === CỤM 3 (TÂY NAM): ĐOÀN XE HUMMER PHANH GẤP & CHỐT BỊ CHỌC THỦNG ===
+            PlaceMilitaryProp(parent, "Vehicles/Hummer_003.prefab", SnapOnTerrain(terrain, -12.6f, -10.4f), 118f, true, 0.84f);
+            PlaceMilitaryProp(parent, "Decorations/Tires_001.prefab", SnapOnTerrain(terrain, -9.2f, -13.2f), 24f, true);
+            PlaceMilitaryProp(parent, "Decorations/Tire_001.prefab", SnapOnTerrain(terrain, -7.6f, -12.4f), 55f, false);
+            PlaceMilitaryProp(parent, "Decorations/Barrier_009.prefab", SnapOnTerrain(terrain, -15.4f, -5.6f), -68f, true);
+            PlaceMilitaryProp(parent, "Decorations/Box_003.prefab", SnapOnTerrain(terrain, -16.2f, -13.5f), 42f, true);
+            PlaceMilitaryProp(parent, "Buildings/Tent_010.prefab", SnapOnTerrain(terrain, -21.5f, -12.5f), 82f, true, 0.88f);
+            PlaceAsset(parent, PrefabSignsShield, SnapOnTerrain(terrain, -9.8f, -7.2f, 0.72f), 32f, 1.15f, false);
+            PlaceAsset(parent, PrefabRoadBarrier, SnapOnTerrain(terrain, -17.4f, -8.4f), 52f, 1.05f, true);
+            PlaceLanternPost(parent, SnapOnTerrain(terrain, -11.2f, -13.8f), 18f, 0.44f, isTeal: true, intensity: 13f, range: 16f);
+
+            // === CỤM 4 (ĐÔNG BẮC): TRẠI CHỈ HUY, LỬA TRẠI, TRẠM RADIO & THÁP CANH CÓ ĐÈN XOAY ===
+            PlaceMilitaryProp(parent, "Buildings/Tower_003.prefab", SnapOnTerrain(terrain, 21.8f, 18.2f), -128f, true, 0.85f);
+            AddWatchtowerBeacon(parent, SnapOnTerrain(terrain, 21.8f, 18.2f, 8.7f), ZombieWarPalette.CampLampWarm);
+            PlaceMilitaryProp(parent, "Buildings/Tent_002.prefab", SnapOnTerrain(terrain, 19.6f, 10.6f), -102f, true, 0.88f);
+            PlaceMilitaryProp(parent, "Buildings/Radiostation_001.prefab", SnapOnTerrain(terrain, 13.6f, 18.6f), -162f, true, 0.85f);
+            PlaceMilitaryProp(parent, "Decorations/Table_002.prefab", SnapOnTerrain(terrain, 15.2f, 11.4f), 14f, true);
+            PlaceMilitaryProp(parent, "Decorations/Conditioner_002.prefab", SnapOnTerrain(terrain, 17.2f, 14.5f), -90f, true);
+            PlaceMilitaryProp(parent, "Decorations/Target_001.prefab", SnapOnTerrain(terrain, 7.4f, 20.5f), 172f, true);
+            PlaceMilitaryProp(parent, "Decorations/Target_002.prefab", SnapOnTerrain(terrain, 10.0f, 21.2f), 160f, true);
+            PlaceMilitaryProp(parent, "Vehicles/Machine_gun_004.prefab", SnapOnTerrain(terrain, 8.2f, 10.2f), -135f, false);
+            PlaceSpotlightPole(parent, SnapOnTerrain(terrain, 14.5f, 13.8f), -140f, 0.88f, ZombieWarPalette.CampLampWarm, 18f, 20f);
+            PlaceCampfireSite(parent, SnapOnTerrain(terrain, 11.6f, 8.4f), 1.35f, 16f, 18f);
+
+            // === ĐẢO ẨN NẤP CHIẾN THUẬT LỆCH TÂM (GIỮ HÀNH LANG RỘNG >= 4.5m) ===
+            PlaceMilitaryProp(parent, "Decorations/Barrier_007.prefab", SnapOnTerrain(terrain, 6.8f, 7.6f), -34f, true);
+            PlaceAsset(parent, PrefabRoadBarrier, SnapOnTerrain(terrain, -8.6f, 1.4f), 82f, 1.0f, true);
+            PlaceMilitaryProp(parent, "Decorations/Barrier_008.prefab", SnapOnTerrain(terrain, 8.8f, -1.8f), 104f, true);
+            PlaceMilitaryProp(parent, "Decorations/Box_005.prefab", SnapOnTerrain(terrain, 9.6f, -3.2f), 22f, true);
+            PlaceMilitaryProp(parent, "Decorations/Barrier_006.prefab", SnapOnTerrain(terrain, -3.8f, -10.8f), 16f, true);
+            PlaceMilitaryProp(parent, "Decorations/Box_005.prefab", SnapOnTerrain(terrain, 5.6f, 8.9f), 28f, true);
+            PlaceMilitaryProp(parent, "Decorations/Barrel_005.prefab", SnapOnTerrain(terrain, -9.8f, 2.3f), 0f, true);
+            PlaceCampfireSite(parent, SnapOnTerrain(terrain, -5.8f, -8.8f), 1.25f, 14f, 16f);
+
+            // === TƯỜNG BÊ TÔNG CHU VI & 4 CỔNG CHỐT CHẶN (MỞ RỘNG HÀNH LANG ZOMBIE) ===
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain, -15.2f, 26.5f),   3f, 1.12f, true);
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain,  -9.6f, 26.3f),  -4f, 1.12f, true);
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain,  10.8f, 26.5f),   5f, 1.12f, true);
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain,  16.4f, 26.2f),  -6f, 1.12f, true);
+
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain,  16.5f,-26.4f), 175f, 1.12f, true);
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain,  10.5f,-26.6f), 184f, 1.12f, true);
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain, -11.2f,-26.5f), 178f, 1.12f, true);
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain, -17.2f,-26.1f), 170f, 1.12f, true);
+
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain,  26.5f, 14.5f),  94f, 1.12f, true);
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain,  26.6f,  8.8f),  86f, 1.12f, true);
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain,  26.5f,-10.8f),  88f, 1.12f, true);
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain,  26.2f,-16.8f),  96f, 1.12f, true);
+
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain, -26.5f, 11.4f), -84f, 1.12f, true);
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain, -26.4f, 17.2f), -92f, 1.12f, true);
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain, -26.5f,-10.2f), -88f, 1.12f, true);
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain, -26.3f,-16.5f), -96f, 1.12f, true);
+
+            // Biển báo & rào chắn bên lề 4 cổng đèo vào căn cứ
+            PlaceAsset(parent, PrefabSignsShield, SnapOnTerrain(terrain,  -5.4f, 25.4f, 0.72f), 175f, 1.25f, false);
+            PlaceAsset(parent, PrefabSignsShield, SnapOnTerrain(terrain,   6.0f,-25.4f, 0.72f),  -8f, 1.25f, false);
+            PlaceAsset(parent, PrefabRoadBarrier, SnapOnTerrain(terrain,  24.2f,  4.8f),  78f, 1.05f, true);
+            PlaceAsset(parent, PrefabRoadBarrier, SnapOnTerrain(terrain, -24.0f, -4.6f), -76f, 1.05f, true);
+
+            // === CẢNH QUAN THIÊN NHIÊN PHONG PHÚ: TẢNG ĐÁ, BỤI CÂY, THÔNG, XƯƠNG RỒNG & CỎ HOANG MẠC ===
+            PopulateRichOutpostNatureAndOutskirts(parent, terrain, isLevel2: false);
+        }
+
+        // ==================== MÀN 2: PHÁO ĐÀI ĐỒI CỔ + BOSS ====================
+
+        private static void BuildAsymmetricHillFortress(Transform parent, Terrain terrain)
+        {
             var padMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_CommandPad.mat");
             var rampMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_RampSteel.mat");
             var wallMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_FortWall.mat");
             var stripeMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_HazardStripe.mat");
+            var gunDark = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_GunMetal.mat");
+            int groundLayer = LayerMask.NameToLayer("Ground");
 
-            // Outer lower battlefield floor (66m x 66m)
-            CreateBox(parent, "LowerGround", new Vector3(0f, -0.5f, 0f), new Vector3(66f, 1f, 66f), groundMat, true);
+            // Khối pháo đài trung tâm xây bằng đá cổ có hoa văn mạch vữa + gờ đá chân thành (KHÔNG còn khối hộp xanh trơn!)
+            var mainBase = CreateBox(parent, "PhaoDai_KhoiChinh", new Vector3(0f, 1.3f, 0f), new Vector3(15.6f, 2.6f, 14.8f), wallMat, true);
+            if (groundLayer >= 0) mainBase.layer = groundLayer;
+            CreateBox(parent, "PhaoDai_SanChinh", new Vector3(0f, 2.58f, 0f), new Vector3(15.0f, 0.08f, 14.2f), padMat, false);
+            // Bệ chân tường giật cấp tạo dáng thành lũy kiên cố
+            CreateBox(parent, "PhaoDai_ChanDe", new Vector3(0f, 0.35f, 0f), new Vector3(16.4f, 0.72f, 15.6f), wallMat, false);
 
-            // Elevated Central Citadel Platform (16m x 16m, top surface at y = 2.6m)
-            CreateBox(parent, "UpperCitadelBase", new Vector3(0f, 1.3f, 0f), new Vector3(16f, 2.6f, 16f), wallMat, true);
-            CreateBox(parent, "UpperCitadelFloor", new Vector3(0f, 2.58f, 0f), new Vector3(15.6f, 0.08f, 15.6f), padMat, false);
+            // Cánh Đông Bắc pháo đài
+            var sideWing = CreateBox(parent, "PhaoDai_CanhDongBac", new Vector3(6.2f, 1.3f, 6.2f), new Vector3(6.6f, 2.6f, 6.0f), wallMat, true);
+            if (groundLayer >= 0) sideWing.layer = groundLayer;
+            CreateBox(parent, "PhaoDai_SanCanhDongBac", new Vector3(6.2f, 2.58f, 6.2f), new Vector3(6.0f, 0.08f, 5.4f), padMat, false);
+            CreateBox(parent, "PhaoDai_ChanDeCanh", new Vector3(6.2f, 0.35f, 6.2f), new Vector3(7.2f, 0.72f, 6.6f), wallMat, false);
 
-            // 4 Wide Walkable Sloped Ramps (~21 degrees — well under Humanoid 45 deg NavMesh slope & 50 deg CC slope!)
-            // Rise = 2.6m, Run = 6.8m -> angle = atan(2.6/6.8) = 20.9 deg, length = 7.28m
-            BuildRamp(parent, "Ramp_North", new Vector3(0f, 1.25f, 11.2f), Quaternion.Euler(20.9f, 0f, 0f), new Vector3(5.6f, 0.35f, 7.5f), rampMat);
-            BuildRamp(parent, "Ramp_South", new Vector3(0f, 1.25f, -11.2f), Quaternion.Euler(-20.9f, 0f, 0f), new Vector3(5.6f, 0.35f, 7.5f), rampMat);
-            BuildRamp(parent, "Ramp_East", new Vector3(11.2f, 1.25f, 0f), Quaternion.Euler(0f, 0f, -20.9f), new Vector3(7.5f, 0.35f, 5.6f), rampMat);
-            BuildRamp(parent, "Ramp_West", new Vector3(-11.2f, 1.25f, 0f), Quaternion.Euler(0f, 0f, 20.9f), new Vector3(7.5f, 0.35f, 5.6f), rampMat);
+            // Các trụ góc đá cổ bao quanh thành pháo đài tạo hình khối kiến trúc sống động
+            Vector3[] cornerPiers =
+            {
+                new Vector3(-7.8f, 1.55f, -7.4f),
+                new Vector3( 7.8f, 1.55f, -7.4f),
+                new Vector3(-7.8f, 1.55f,  7.4f),
+                new Vector3( 9.5f, 1.55f,  9.2f),
+                new Vector3( 9.5f, 1.55f,  3.2f),
+                new Vector3( 2.9f, 1.55f,  9.2f)
+            };
+            for (int i = 0; i < cornerPiers.Length; i++)
+            {
+                CreateBox(parent, $"TruThanh_{i + 1}", cornerPiers[i], new Vector3(1.15f, 3.1f, 1.15f), wallMat, false);
+                CreateBox(parent, $"DauTruThanh_{i + 1}", cornerPiers[i] + new Vector3(0f, 1.62f, 0f), new Vector3(1.32f, 0.18f, 1.32f), gunDark, false);
+            }
 
-            // Corner hazard trims & upper cover crates on the fortress
-            CreateBox(parent, "RampMarker_N", new Vector3(0f, 2.63f, 7.7f), new Vector3(5.6f, 0.03f, 0.35f), stripeMat, false);
-            CreateBox(parent, "RampMarker_S", new Vector3(0f, 2.63f, -7.7f), new Vector3(5.6f, 0.03f, 0.35f), stripeMat, false);
-            CreateBox(parent, "RampMarker_E", new Vector3(7.7f, 2.63f, 0f), new Vector3(0.35f, 0.03f, 5.6f), stripeMat, false);
-            CreateBox(parent, "RampMarker_W", new Vector3(-7.7f, 2.63f, 0f), new Vector3(0.35f, 0.03f, 5.6f), stripeMat, false);
+            // Ôm tảng đá lớn & tường đổ nát cổ vào các vách tường pháo đài (tránh hoàn toàn lối 4 con dốc!)
+            PlaceAsset(parent, PrefabRockBig, new Vector3(-8.4f, 0.25f, -4.6f),  35f, 1.35f, false);
+            PlaceAsset(parent, PrefabRockBig, new Vector3( 8.6f, 0.25f, -6.4f), 115f, 1.25f, false);
+            PlaceAsset(parent, PrefabRockBig, new Vector3(-6.2f, 0.25f,  8.3f), 205f, 1.30f, false);
+            PlaceAsset(parent, PrefabRockBig, new Vector3( 9.9f, 0.25f,  6.2f), -42f, 1.40f, false);
+            PlaceAsset(parent, PrefabRockNorm, new Vector3(4.2f, 0.15f, -8.2f),  72f, 1.40f, false);
+            PlaceAsset(parent, PrefabRockNorm, new Vector3(-9.0f, 0.15f, -1.8f), 160f, 1.30f, false);
+            PlaceAsset(parent, PrefabRuinArch, new Vector3( 5.8f, 0.0f, -9.8f),  12f, 0.78f, false);
+            PlaceAsset(parent, PrefabRuinArch, new Vector3(-9.6f, 0.0f, -6.2f),  96f, 0.72f, false);
 
-            // Low parapet corners on top of the fortress (leave ramps 100% open!)
-            PlaceMilitaryProp(parent, "Decorations/Barrier_004.prefab", new Vector3(6.2f, 2.6f, 6.2f), 45f, true);
-            PlaceMilitaryProp(parent, "Decorations/Barrier_004.prefab", new Vector3(-6.2f, 2.6f, 6.2f), -45f, true);
-            PlaceMilitaryProp(parent, "Decorations/Barrier_004.prefab", new Vector3(6.2f, 2.6f, -6.2f), 135f, true);
-            PlaceMilitaryProp(parent, "Decorations/Barrier_004.prefab", new Vector3(-6.2f, 2.6f, -6.2f), -135f, true);
-            PlaceMilitaryProp(parent, "Decorations/Box_005.prefab", new Vector3(-5.2f, 2.6f, 5.2f), 0f, true);
-            PlaceMilitaryProp(parent, "Decorations/Barrel_005.prefab", new Vector3(5.3f, 2.6f, -5.3f), 0f, true);
+            // 4 Con dốc leo bằng thép gân chống trượt + lan can thép thấp 2 bên (góc ~20.8° chuẩn NavMesh & Player!)
+            BuildDetailedRamp(parent, "DocChinh_Nam", new Vector3(-2.0f, 1.25f, -10.6f), Quaternion.Euler(-20.8f, 0f, 0f), new Vector3(6.2f, 0.35f, 7.6f), rampMat, gunDark, groundLayer, alongZ: true);
+            BuildDetailedRamp(parent, "DocSuon_Dong", new Vector3(11.0f, 1.25f, -2.4f), Quaternion.Euler(0f, 0f, -20.8f), new Vector3(7.6f, 0.35f, 5.2f), rampMat, gunDark, groundLayer, alongZ: false);
+            BuildDetailedRamp(parent, "DocTiepTe_TayBac", new Vector3(-11.0f, 1.25f, 2.2f), Quaternion.Euler(0f, 0f, 20.8f), new Vector3(7.6f, 0.35f, 5.4f), rampMat, gunDark, groundLayer, alongZ: false);
+            BuildDetailedRamp(parent, "DocHau_Bac", new Vector3(-2.6f, 1.25f, 10.6f), Quaternion.Euler(20.8f, 0f, 0f), new Vector3(4.8f, 0.35f, 7.6f), rampMat, gunDark, groundLayer, alongZ: true);
 
-            // Lower perimeter military base props
-            CreateInvisibleBoundary(parent, new Vector3(0f, 2f, 29.5f), new Vector3(60f, 4f, 1f));
-            CreateInvisibleBoundary(parent, new Vector3(0f, 2f, -29.5f), new Vector3(60f, 4f, 1f));
-            CreateInvisibleBoundary(parent, new Vector3(29.5f, 2f, 0f), new Vector3(1f, 4f, 60f));
-            CreateInvisibleBoundary(parent, new Vector3(-29.5f, 2f, 0f), new Vector3(1f, 4f, 60f));
+            // Vạch sơn vàng cảnh báo ngay đầu các con dốc
+            CreateBox(parent, "VachDoc_Nam", new Vector3(-2.0f, 2.63f, -7.1f), new Vector3(6.2f, 0.03f, 0.30f), stripeMat, false);
+            CreateBox(parent, "VachDoc_Dong", new Vector3(7.5f, 2.63f, -2.4f), new Vector3(0.30f, 0.03f, 5.2f), stripeMat, false);
+            CreateBox(parent, "VachDoc_Tay", new Vector3(-7.5f, 2.63f, 2.2f), new Vector3(0.30f, 0.03f, 5.4f), stripeMat, false);
+            CreateBox(parent, "VachDoc_Bac", new Vector3(-2.6f, 2.63f, 7.1f), new Vector3(4.8f, 0.03f, 0.30f), stripeMat, false);
 
-            PlaceMilitaryProp(parent, "Buildings/Tower_003.prefab", new Vector3(-20f, 0f, 20f), 45f, true);
-            PlaceMilitaryProp(parent, "Buildings/Tower_003.prefab", new Vector3(20f, 0f, 20f), -45f, true);
-            PlaceMilitaryProp(parent, "Buildings/Tower_003.prefab", new Vector3(-20f, 0f, -20f), 135f, true);
-            PlaceMilitaryProp(parent, "Buildings/Tower_003.prefab", new Vector3(20f, 0f, -20f), -135f, true);
-            PlaceMilitaryProp(parent, "Vehicles/Tank_006.prefab", new Vector3(17f, 0f, -15f), -35f, true);
-            PlaceMilitaryProp(parent, "Vehicles/Hummer_003.prefab", new Vector3(-16f, 0f, 14f), 125f, true);
-            PlaceMilitaryProp(parent, "Buildings/Tent_002.prefab", new Vector3(-19f, 0f, -10f), 90f, true);
-            PlaceMilitaryProp(parent, "Buildings/Radiostation_001.prefab", new Vector3(19f, 0f, 11f), -90f, true);
-            PlaceMilitaryProp(parent, "Decorations/Hedgehog_001.prefab", new Vector3(14f, 0f, 14f), 25f, true);
-            PlaceMilitaryProp(parent, "Decorations/Hedgehog_001.prefab", new Vector3(-14f, 0f, -14f), 60f, true);
+            // Đá lát cổ rêu phong dẫn lối tại chân 4 con dốc dưới thung lũng (chìm sát đất, không collider)
+            PlaceAsset(parent, PrefabCobbleMoss, SnapOnTerrain(terrain, -2.0f, -15.4f, -0.18f),  4f, 1.35f, false);
+            PlaceAsset(parent, PrefabCobbleMoss, SnapOnTerrain(terrain, 15.8f,  -2.4f, -0.18f), 92f, 1.30f, false);
+            PlaceAsset(parent, PrefabCobbleMoss, SnapOnTerrain(terrain,-15.8f,   2.2f, -0.18f), 88f, 1.30f, false);
+            PlaceAsset(parent, PrefabCobbleMoss, SnapOnTerrain(terrain, -2.6f,  15.4f, -0.18f), -5f, 1.25f, false);
+
+            // === VẬT CẢN & LỬA TRẠI TRÊN ĐỈNH PHÁO ĐÀI (GIỮ TÂM & 4 ĐẦU DỐC THÔNG THOÁNG) ===
+            PlaceMilitaryProp(parent, "Decorations/Mortar_001.prefab", new Vector3(7.2f, 2.6f, 7.0f), -135f, true);
+            PlaceMilitaryProp(parent, "Vehicles/Machine_gun_004.prefab", new Vector3(5.4f, 2.6f, 7.6f), -155f, false);
+            PlaceMilitaryProp(parent, "Decorations/Barrier_006.prefab", new Vector3(5.8f, 2.6f, 4.4f), -25f, true);
+            PlaceMilitaryProp(parent, "Decorations/Box_005.prefab", new Vector3(8.0f, 2.6f, 5.0f), 14f, true);
+            PlaceMilitaryProp(parent, "Decorations/Barrier_008.prefab", new Vector3(-5.8f, 2.6f, -5.2f), -145f, true);
+            PlaceMilitaryProp(parent, "Vehicles/Machine_gun_005.prefab", new Vector3(-5.0f, 2.6f, -5.6f), 152f, false);
+            PlaceMilitaryProp(parent, "Decorations/Barrel_005.prefab", new Vector3(-6.2f, 2.6f, -3.5f), 0f, true);
+            PlaceMilitaryProp(parent, "Decorations/Table_002.prefab", new Vector3(4.6f, 2.6f, -5.6f), 28f, true);
+            PlaceMilitaryProp(parent, "Decorations/Barrier_007.prefab", new Vector3(2.8f, 2.6f, 5.8f), 12f, true);
+            PlaceCampfireSite(parent, new Vector3(-4.6f, 2.62f, 4.4f), 1.28f, 18f, 20f);
+            PlaceLanternPost(parent, new Vector3(6.8f, 2.62f, -6.2f), -30f, 0.42f, isTeal: false, intensity: 14f, range: 17f);
+            PlaceLanternPost(parent, new Vector3(-6.4f, 2.62f, 6.2f), 145f, 0.42f, isTeal: true, intensity: 12f, range: 16f);
+
+            // Rào vô hình quanh sân thung lũng
+            CreateInvisibleBoundary(parent, new Vector3(0f, 3f, 29.5f), new Vector3(60f, 6f, 1f));
+            CreateInvisibleBoundary(parent, new Vector3(0f, 3f, -29.5f), new Vector3(60f, 6f, 1f));
+            CreateInvisibleBoundary(parent, new Vector3(29.5f, 3f, 0f), new Vector3(1f, 6f, 60f));
+            CreateInvisibleBoundary(parent, new Vector3(-29.5f, 3f, 0f), new Vector3(1f, 6f, 60f));
+
+            // === DƯỚI CHÂN ĐỒI: CHIẾN TRƯỜNG KỂ CHUYỆN BẤT ĐỐI XỨNG + TÀN TÍCH CỔ ===
+            PlaceMilitaryProp(parent, "Buildings/Tower_003.prefab", SnapOnTerrain(terrain, -19.2f, 18.2f), 52f, true, 0.85f);
+            AddWatchtowerBeacon(parent, SnapOnTerrain(terrain, -19.2f, 18.2f, 8.7f), ZombieWarPalette.CampLampWarm);
+            PlaceMilitaryProp(parent, "Buildings/Tower_003.prefab", SnapOnTerrain(terrain, 19.8f, -17.5f), -122f, true, 0.85f);
+            AddWatchtowerBeacon(parent, SnapOnTerrain(terrain, 19.8f, -17.5f, 8.7f), ZombieWarPalette.CampLampWarm);
+
+            // Xe tăng hỏng bốc khói & chốt chống tăng Đông Nam
+            PlaceMilitaryProp(parent, "Vehicles/Tank_006.prefab", SnapOnTerrain(terrain, 16.5f, -12.8f), -32f, true, 0.84f);
+            PlaceVfxInstance(parent, "Assets/_Game/Prefabs/VFX/VFX_WreckSmoke.prefab", SnapOnTerrain(terrain, 16.8f, -12.2f, 1.55f), 0.95f);
+            PlaceMilitaryProp(parent, "Decorations/Hedgehog_001.prefab", SnapOnTerrain(terrain, 12.2f, -15.4f), 18f, true);
+            PlaceMilitaryProp(parent, "Decorations/Hedgehog_001.prefab", SnapOnTerrain(terrain, 18.8f, -7.8f), 58f, true);
+            PlaceAsset(parent, PrefabRoadBarrier, SnapOnTerrain(terrain, 15.8f, -19.0f), 14f, 1.05f, true);
+            PlaceBurningBarrel(parent, SnapOnTerrain(terrain, 13.8f, -11.4f), 15f, 18f);
+
+            // Trại y tế, xe Hummer đâm rào & tàn tích ma mị Tây Nam
+            PlaceMilitaryProp(parent, "Vehicles/Hummer_003.prefab", SnapOnTerrain(terrain, -15.8f, -13.2f), 132f, true, 0.84f);
+            PlaceMilitaryProp(parent, "Buildings/Tent_002.prefab", SnapOnTerrain(terrain, -20.5f, -6.5f), 78f, true, 0.88f);
+            PlaceMilitaryProp(parent, "Decorations/Tires_001.prefab", SnapOnTerrain(terrain, -13.4f, -9.6f), 40f, true);
+            PlaceMilitaryProp(parent, "Decorations/Barrier_009.prefab", SnapOnTerrain(terrain, -11.8f, -16.8f), 25f, true);
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain, -19.8f, -16.5f), 148f, 1.10f, true);
+            PlaceLanternPost(parent, SnapOnTerrain(terrain, -14.8f, -17.5f), 20f, 0.46f, isTeal: true, intensity: 14f, range: 18f);
+
+            // Trạm thông tin, máy phát điện & đèn pha Đông Bắc
+            PlaceMilitaryProp(parent, "Buildings/Radiostation_001.prefab", SnapOnTerrain(terrain, 18.6f, 13.8f), -105f, true, 0.85f);
+            PlaceMilitaryProp(parent, "Vehicles/Generator_004.prefab", SnapOnTerrain(terrain, 15.2f, 17.6f), -40f, true);
+            PlaceMilitaryProp(parent, "Decorations/Box_022.prefab", SnapOnTerrain(terrain, 13.8f, 14.5f), 12f, true);
+            PlaceSpotlightPole(parent, SnapOnTerrain(terrain, 15.2f, 10.6f), -135f, 0.90f, ZombieWarPalette.CampLampWarm, 18f, 20f);
+            PlaceAsset(parent, PrefabRuinArch, SnapOnTerrain(terrain, 22.8f, 7.6f), 84f, 0.92f, true);
+
+            // Bãi trực thăng bỏ hoang bốc khói góc Tây Bắc (đặt cách tháp canh để không vướng cánh quạt)
+            var heli2 = PlaceMilitaryProp(parent, "Vehicles/Helicopter_001.prefab", SnapOnTerrain(terrain, -10.8f, 20.6f), 118f, true, 0.78f);
+            if (heli2 != null) heli2.transform.rotation = Quaternion.Euler(4f, 118f, -6f);
+            PlaceVfxInstance(parent, "Assets/_Game/Prefabs/VFX/VFX_WreckSmoke.prefab", SnapOnTerrain(terrain, -10.3f, 20.4f, 1.4f), 0.9f);
+            PlaceAsset(parent, PrefabRuinArch, SnapOnTerrain(terrain, -23.0f, 8.2f), -82f, 0.95f, true);
+
+            // Tường chắn bê tông & tàn tích chu vi thung lũng
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain, -14.5f, 27.2f),   4f, 1.12f, true);
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain,  13.2f, 27.2f),  -6f, 1.12f, true);
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain,  14.8f,-27.2f), 174f, 1.12f, true);
+            PlaceAsset(parent, PrefabConcreteFence, SnapOnTerrain(terrain, -14.2f,-27.0f), 185f, 1.12f, true);
+            PlaceAsset(parent, PrefabRoadBarrier,   SnapOnTerrain(terrain,  26.5f,  9.5f),  88f, 1.05f, true);
+            PlaceAsset(parent, PrefabRoadBarrier,   SnapOnTerrain(terrain, -26.5f, -9.2f), -86f, 1.05f, true);
+
+            // Cảnh quan thiên nhiên, đá núi, cây thông & vành đai vách núi
+            PopulateRichOutpostNatureAndOutskirts(parent, terrain, isLevel2: true);
         }
 
-        private static void BuildRamp(Transform parent, string name, Vector3 pos, Quaternion rot, Vector3 scale, Material mat)
+        // ==================== PHỦ CẢNH QUAN THIÊN NHIÊN, ĐÁ, CÂY & VÁCH NÚI 360° ====================
+
+        private static void PopulateRichOutpostNatureAndOutskirts(Transform parent, Terrain terrain, bool isLevel2)
+        {
+            var natureRoot = new GameObject("CanhQuan_ThienNhien_Va_Nui");
+            natureRoot.transform.SetParent(parent, false);
+
+            // 1. Cụm tảng đá, bụi cây, xương rồng & cỏ bên trong và sát rìa chiến trường (không collider trừ đá lớn rìa)
+            Vector3[] innerRocks = isLevel2
+                ? new[]
+                {
+                    new Vector3(-23.5f, 0f,  13.5f), new Vector3( 23.2f, 0f,   5.2f),
+                    new Vector3(  8.5f, 0f, -22.8f), new Vector3( -9.5f, 0f,  23.2f),
+                    new Vector3(-24.8f, 0f,  -1.5f), new Vector3( 24.4f, 0f, -21.8f),
+                    new Vector3( 11.2f, 0f,  22.5f), new Vector3(-23.6f, 0f, -20.5f)
+                }
+                : new[]
+                {
+                    new Vector3( 17.8f, 0f,  22.8f), new Vector3(-22.8f, 0f, -22.2f),
+                    new Vector3( 22.4f, 0f, -22.5f), new Vector3(-23.4f, 0f,  21.5f),
+                    new Vector3( 22.8f, 0f,   2.8f), new Vector3(-22.5f, 0f,   6.2f),
+                    new Vector3( -6.2f, 0f,  21.8f), new Vector3(  5.8f, 0f, -22.4f)
+                };
+
+            var rng = new System.Random(isLevel2 ? 2026 : 1026);
+            for (int i = 0; i < innerRocks.Length; i++)
+            {
+                Vector3 p = innerRocks[i];
+                float yaw = (float)rng.NextDouble() * 360f;
+                PlaceAsset(natureRoot.transform, PrefabRockBig, SnapOnTerrain(terrain, p.x, p.z, -0.06f), yaw, 0.95f + (float)rng.NextDouble() * 0.45f, false);
+                PlaceAsset(natureRoot.transform, PrefabRockNorm, SnapOnTerrain(terrain, p.x + 1.8f, p.z - 1.1f, -0.04f), yaw + 55f, 0.9f + (float)rng.NextDouble() * 0.4f, false);
+                PlaceAsset(natureRoot.transform, PrefabRockSmall, SnapOnTerrain(terrain, p.x - 1.4f, p.z + 1.3f, -0.02f), yaw + 120f, 1.3f, false);
+                PlaceAsset(natureRoot.transform, PrefabBush, SnapOnTerrain(terrain, p.x + 1.1f, p.z + 1.5f, -0.06f), yaw + 30f, 0.95f + (float)rng.NextDouble() * 0.35f, false);
+                PlaceMilitaryProp(natureRoot.transform, (i % 2 == 0) ? "Decorations/Grass_008.prefab" : "Decorations/Grass_003.prefab",
+                    SnapOnTerrain(terrain, p.x - 1.5f, p.z - 1.2f), yaw + 80f, false);
+                if (!isLevel2 && i % 2 == 0)
+                    PlaceMilitaryProp(natureRoot.transform, (i % 4 == 0) ? "Decorations/Cactus_002.prefab" : "Decorations/Cactus_001.prefab",
+                        SnapOnTerrain(terrain, p.x + 2.2f, p.z + 0.6f), yaw + 15f, false);
+            }
+
+            // Thêm các bụi cỏ & đá vụn rải tự nhiên quanh các cụm công trình bên trong sân chơi
+            Vector2[] accentTufts =
+            {
+                new Vector2( 13.8f,   5.2f), new Vector2(-15.5f,  -1.8f),
+                new Vector2( -5.8f,  17.8f), new Vector2(  6.8f, -18.5f),
+                new Vector2(-16.2f,   8.2f), new Vector2( 17.5f,  -3.6f),
+                new Vector2(  4.5f,  15.6f), new Vector2(-12.2f, -17.4f),
+                new Vector2( 19.2f,   6.4f), new Vector2(-19.5f,   3.5f)
+            };
+            for (int i = 0; i < accentTufts.Length; i++)
+            {
+                var pt = accentTufts[i];
+                float yaw = (float)rng.NextDouble() * 360f;
+                PlaceAsset(natureRoot.transform, PrefabRockSmall, SnapOnTerrain(terrain, pt.x, pt.y, -0.02f), yaw, 1.35f, false);
+                PlaceMilitaryProp(natureRoot.transform, (i % 2 == 0) ? "Decorations/Grass_008.prefab" : "Decorations/Grass_003.prefab",
+                    SnapOnTerrain(terrain, pt.x + 0.7f, pt.y - 0.5f), yaw + 40f, false);
+                if (i % 3 == 0)
+                    PlaceAsset(natureRoot.transform, PrefabBush, SnapOnTerrain(terrain, pt.x - 0.8f, pt.y + 0.6f, -0.05f), yaw + 90f, 0.82f, false);
+            }
+
+            // 2. Vành đai rừng thông, cây hoang mạc & bụi đá phủ kín các triền đồi ngoài rào (bán kính 31m -> 56m)
+            int treeCount = isLevel2 ? 42 : 34;
+            for (int i = 0; i < treeCount; i++)
+            {
+                float angle = (i / (float)treeCount) * Mathf.PI * 2f + (float)(rng.NextDouble() * 0.14 - 0.07);
+                // Tránh đặt cây chặn ngay giữa 4 khe đèo spawn
+                float deg = (angle * Mathf.Rad2Deg) % 90f;
+                if (deg < 11f || deg > 79f)
+                    angle += 0.24f;
+
+                float radius = 31.5f + (float)rng.NextDouble() * 23f;
+                float x = Mathf.Cos(angle) * radius;
+                float z = Mathf.Sin(angle) * radius;
+                float yaw = (float)rng.NextDouble() * 360f;
+
+                bool useApocPine = (i % 3 != 0);
+                if (useApocPine)
+                {
+                    float sc = 1.05f + (float)rng.NextDouble() * 0.55f;
+                    PlaceAsset(natureRoot.transform, PrefabPineApoc, SnapOnTerrain(terrain, x, z, -0.25f), yaw, sc, false);
+                }
+                else
+                {
+                    // PineVariantAMatureB cao gốc 28.8m -> thu về 0.28-0.42 (~8-12m) hài hòa tỷ lệ nhân vật!
+                    float sc = 0.28f + (float)rng.NextDouble() * 0.14f;
+                    PlaceAsset(natureRoot.transform, PrefabPineMature, SnapOnTerrain(terrain, x, z, -0.35f), yaw, sc, false);
+                }
+
+                // Đệm thêm bụi cây / đá quanh gốc cây trên triền đồi
+                if (i % 2 == 0)
+                    PlaceAsset(natureRoot.transform, PrefabRockBig, SnapOnTerrain(terrain, x + 2.4f, z - 1.8f, -0.25f), yaw + 70f, 1.3f + (float)rng.NextDouble() * 0.7f, false);
+                if (i % 3 == 0)
+                    PlaceAsset(natureRoot.transform, PrefabBush, SnapOnTerrain(terrain, x - 2.0f, z + 1.6f, -0.15f), yaw + 140f, 1.25f, false);
+            }
+
+            // Thêm vài tường đổ cổ nằm rải rác trên sườn đồi ngoài rào tạo chiều sâu lịch sử
+            float[] ruinAngles = { 38f, 132f, 224f, 316f };
+            foreach (float angDeg in ruinAngles)
+            {
+                float rad = angDeg * Mathf.Deg2Rad;
+                float r = 35.5f;
+                PlaceAsset(natureRoot.transform, PrefabRuinArch, SnapOnTerrain(terrain, Mathf.Cos(rad) * r, Mathf.Sin(rad) * r, -0.2f), angDeg + 90f, 1.15f, false);
+            }
+
+            // 3. Vách đá hẻm núi (áp vật liệu đá hẻm núi hoàng hôn Mat_CanyonCliff đồng bộ Art Bible!)
+            var cliffMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_CanyonCliff.mat");
+            string[] cliffPrefabs = { PrefabCliff01, PrefabCliff03, PrefabCliff06 };
+            for (int i = 0; i < 12; i++)
+            {
+                float angDeg = i * 30f + 15f;
+                float rad = angDeg * Mathf.Deg2Rad;
+                float dist = 48f + (i % 2) * 8f;
+                float sc = 0.24f + (i % 3) * 0.05f;
+                Vector3 pos = SnapOnTerrain(terrain, Mathf.Cos(rad) * dist, Mathf.Sin(rad) * dist, -2.5f);
+                var cliffGo = PlaceAsset(natureRoot.transform, cliffPrefabs[i % cliffPrefabs.Length], pos, angDeg + 45f, sc, false);
+                if (cliffGo != null && cliffMat != null)
+                {
+                    foreach (var r in cliffGo.GetComponentsInChildren<Renderer>(true))
+                        r.sharedMaterial = cliffMat;
+                }
+            }
+
+            // 4. Vòng núi chân trời hùng vĩ hòa vào sương mù hoàng hôn
+            for (int i = 0; i < 10; i++)
+            {
+                float angDeg = i * 36f + 8f;
+                float rad = angDeg * Mathf.Deg2Rad;
+                float dist = 86f + (i % 2) * 10f;
+                float sc = 2.05f + (i % 3) * 0.30f;
+                Vector3 pos = new Vector3(Mathf.Cos(rad) * dist, -1.5f, Mathf.Sin(rad) * dist);
+                var mntGo = PlaceAsset(natureRoot.transform, PrefabMountainBg, pos, angDeg + 180f, sc, false);
+                if (mntGo != null && cliffMat != null)
+                {
+                    foreach (var r in mntGo.GetComponentsInChildren<Renderer>(true))
+                        r.sharedMaterial = cliffMat;
+                }
+            }
+        }
+
+        // ==================== CÁC CỤM ĐẠO CỤ CÓ ÁNH SÁNG & VFX SỐNG ĐỘNG ====================
+
+        private static void PlaceCampfireSite(Transform parent, Vector3 pos, float scale, float lightIntensity, float lightRange)
+        {
+            var root = new GameObject("CumLuaTrai");
+            root.transform.SetParent(parent, false);
+            root.transform.position = pos;
+
+            PlaceAsset(root.transform, PrefabCampfire, pos, 18f, scale, true, 0.85f);
+            PlaceAsset(root.transform, PrefabFirewood, pos + new Vector3(1.15f, 0f, -0.55f), 42f, 1.25f, false);
+            PlaceVfxInstance(root.transform, "Assets/_Game/Prefabs/VFX/VFX_CampfireFlame.prefab", pos + new Vector3(0f, 0.25f, 0f), 1.0f);
+
+            var pt = AddAccentLight(root.transform, "DenLuaTrai", pos + new Vector3(0f, 1.35f, 0f), ZombieWarPalette.CampLampWarm, lightIntensity, lightRange);
+            var flick = pt.gameObject.AddComponent<FlickeringFlameLight>();
+            flick.CauHinh(pt, lightIntensity, lightIntensity * 0.22f, 6.2f);
+        }
+
+        private static void PlaceBurningBarrel(Transform parent, Vector3 pos, float lightIntensity, float lightRange)
+        {
+            var root = new GameObject("ThungDauChay");
+            root.transform.SetParent(parent, false);
+            root.transform.position = pos;
+
+            PlaceMilitaryProp(root.transform, "Decorations/Barrel_005.prefab", pos, 15f, true);
+            PlaceVfxInstance(root.transform, "Assets/_Game/Prefabs/VFX/VFX_CampfireFlame.prefab", pos + new Vector3(0f, 0.95f, 0f), 0.78f);
+
+            var pt = AddAccentLight(root.transform, "DenThungChay", pos + new Vector3(0f, 1.85f, 0f), ZombieWarPalette.CampLampWarm, lightIntensity, lightRange);
+            var flick = pt.gameObject.AddComponent<FlickeringFlameLight>();
+            flick.CauHinh(pt, lightIntensity, lightIntensity * 0.20f, 7.0f);
+        }
+
+        private static void PlaceSpotlightPole(Transform parent, Vector3 pos, float yawDeg, float scale, Color lightCol, float intensity, float range)
+        {
+            var pole = PlaceAsset(parent, PrefabSpotlight, pos, yawDeg, scale, true, 0.35f);
+            if (pole == null) return;
+            AddAccentLight(pole.transform, "DenPhaChieuSan", pos + new Vector3(0f, 5.4f * scale, 0f), lightCol, intensity, range);
+        }
+
+        private static void PlaceLanternPost(Transform parent, Vector3 pos, float yawDeg, float scale, bool isTeal, float intensity, float range)
+        {
+            var lantern = PlaceAsset(parent, PrefabStoneLantern, pos, yawDeg, scale, true, 0.45f);
+            if (lantern == null) return;
+
+            var glowMat = AssetDatabase.LoadAssetAtPath<Material>(isTeal
+                ? "Assets/_Game/Materials/Mat_LanternTeal.mat"
+                : "Assets/_Game/Materials/Mat_LanternWarm.mat");
+            var orb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            orb.name = "BongDenPhatSang";
+            Object.DestroyImmediate(orb.GetComponent<Collider>());
+            orb.transform.SetParent(lantern.transform, false);
+            orb.transform.position = pos + new Vector3(0f, 3.65f * (scale / 0.44f), 0f);
+            orb.transform.localScale = Vector3.one * 0.42f;
+            if (glowMat != null) orb.GetComponent<Renderer>().sharedMaterial = glowMat;
+
+            var pt = AddAccentLight(lantern.transform, "AnhSangLongDen", orb.transform.position,
+                isTeal ? ZombieWarPalette.SpookyLampTeal : ZombieWarPalette.CampLampWarm, intensity, range);
+            var flick = pt.gameObject.AddComponent<FlickeringFlameLight>();
+            flick.CauHinh(pt, intensity, intensity * 0.14f, 4.2f);
+        }
+
+        private static void AddWatchtowerBeacon(Transform parent, Vector3 topPos, Color col)
+        {
+            var beaconGo = new GameObject("DenXoayThapCanh");
+            beaconGo.transform.SetParent(parent, false);
+            beaconGo.transform.position = topPos;
+
+            var glowMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_LanternWarm.mat");
+            var dome = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            dome.name = "ChupDenThap";
+            Object.DestroyImmediate(dome.GetComponent<Collider>());
+            dome.transform.SetParent(beaconGo.transform, false);
+            dome.transform.localPosition = Vector3.zero;
+            dome.transform.localScale = Vector3.one * 0.55f;
+            if (glowMat != null) dome.GetComponent<Renderer>().sharedMaterial = glowMat;
+
+            var pt = AddAccentLight(beaconGo.transform, "AnhSangThapCanh", topPos, col, 16f, 22f);
+            var rot = beaconGo.AddComponent<RotatingBeaconLight>();
+            rot.CauHinh(48f, pt, 10f, 20f);
+        }
+
+        private static void PlaceVfxInstance(Transform parent, string prefabPath, Vector3 pos, float scale)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab == null) return;
+            var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            inst.transform.position = pos;
+            inst.transform.localScale = Vector3.one * scale;
+        }
+
+        private static void BuildDetailedRamp(
+            Transform parent, string name, Vector3 pos, Quaternion rot, Vector3 scale,
+            Material rampMat, Material railMat, int groundLayer, bool alongZ)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
@@ -327,7 +959,27 @@ namespace ZombieWar.EditorTools
             go.transform.localPosition = pos;
             go.transform.localRotation = rot;
             go.transform.localScale = scale;
-            go.GetComponent<Renderer>().sharedMaterial = mat;
+            go.GetComponent<Renderer>().sharedMaterial = rampMat;
+            if (groundLayer >= 0) go.layer = groundLayer;
+
+            // Gờ thép thấp trang trí hai bên mép dốc (không collider để không bao giờ kẹt nhân vật)
+            var railRoot = new GameObject(name + "_ThanhVien");
+            railRoot.transform.SetParent(parent, false);
+            railRoot.transform.localPosition = pos;
+            railRoot.transform.localRotation = rot;
+
+            float halfSide = (alongZ ? scale.x : scale.z) * 0.5f - 0.12f;
+            float length = alongZ ? scale.z : scale.x;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector3 localPos = alongZ
+                    ? new Vector3(side * halfSide, scale.y * 0.5f + 0.16f, 0f)
+                    : new Vector3(0f, scale.y * 0.5f + 0.16f, side * halfSide);
+                Vector3 railScale = alongZ
+                    ? new Vector3(0.18f, 0.34f, length)
+                    : new Vector3(length, 0.34f, 0.18f);
+                CreateBox(railRoot.transform, side < 0 ? "VienTrai" : "VienPhai", localPos, railScale, railMat, false);
+            }
         }
 
         private static GameObject CreateBox(Transform parent, string name, Vector3 pos, Vector3 scale, Material mat, bool keepCollider)
@@ -345,119 +997,176 @@ namespace ZombieWar.EditorTools
 
         private static void CreateInvisibleBoundary(Transform parent, Vector3 pos, Vector3 size)
         {
-            var go = new GameObject("BoundaryWall");
+            var go = new GameObject("RaoChanBien");
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
+            int obsLayer = LayerMask.NameToLayer("Obstacle");
+            if (obsLayer >= 0) go.layer = obsLayer;
             var bc = go.AddComponent<BoxCollider>();
             bc.size = size;
         }
 
-        private static void PlaceMilitaryProp(Transform parent, string relativePrefabPath, Vector3 pos, float yawDeg, bool addColliderAndNavCut)
+        private static GameObject PlaceMilitaryProp(Transform parent, string relativePrefabPath, Vector3 pos, float yawDeg, bool addColliderAndNavCut, float colliderFitRatio = 0.86f)
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(MilitaryRoot + relativePrefabPath);
-            if (prefab == null) return;
+            return PlaceAsset(parent, MilitaryRoot + relativePrefabPath, pos, yawDeg, 1f, addColliderAndNavCut, colliderFitRatio);
+        }
+
+        private static GameObject PlaceAsset(
+            Transform parent,
+            string assetPath,
+            Vector3 pos,
+            float yawDeg,
+            float uniformScale,
+            bool addColliderAndNavCut,
+            float colliderFitRatio = 0.86f)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+            if (prefab == null)
+            {
+                Debug.LogWarning($"[ZombieWarSceneBuilder] Không tìm thấy prefab: {assetPath}");
+                return null;
+            }
 
             var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
             inst.transform.position = pos;
             inst.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
+            if (Mathf.Abs(uniformScale - 1f) > 0.001f)
+                inst.transform.localScale = Vector3.one * uniformScale;
 
-            if (addColliderAndNavCut && inst.GetComponentInChildren<Collider>() == null)
+            // Xóa sạch các collider sẵn có trên prefab bên thứ 3 nếu đây chỉ là đồ trang trí (cỏ, đá nhỏ, núi xa)
+            // hoặc để tự tạo BoxCollider khít đẹp và NavMeshModifier chuẩn cho vật cản chiến thuật
+            if (!addColliderAndNavCut)
             {
-                // Fit one crisp world-aligned BoxCollider from child renderers so physics & NavMesh bake cleanly!
-                var rends = inst.GetComponentsInChildren<Renderer>(true);
-                if (rends.Length > 0)
-                {
-                    Bounds worldB = rends[0].bounds;
-                    for (int i = 1; i < rends.Length; i++) worldB.Encapsulate(rends[i].bounds);
-
-                    var bc = inst.AddComponent<BoxCollider>();
-                    bc.center = inst.transform.InverseTransformPoint(worldB.center);
-                    Vector3 s = worldB.size;
-                    bc.size = new Vector3(Mathf.Max(0.4f, s.x * 0.92f), Mathf.Max(0.4f, s.y), Mathf.Max(0.4f, s.z * 0.92f));
-
-                    // Mark as NotWalkable for NavMeshSurface bake so zombies path cleanly AROUND obstacles instead of climbing onto crates!
-                    var mod = inst.AddComponent<NavMeshModifier>();
-                    mod.overrideArea = true;
-                    mod.area = 1; // Not Walkable
-                    mod.applyToChildren = true;
-                }
+                foreach (var c in inst.GetComponentsInChildren<Collider>(true))
+                    Object.DestroyImmediate(c);
+                return inst;
             }
+
+            int obsLayer = LayerMask.NameToLayer("Obstacle");
+            if (obsLayer >= 0)
+            {
+                inst.layer = obsLayer;
+                foreach (Transform child in inst.GetComponentsInChildren<Transform>(true))
+                    child.gameObject.layer = obsLayer;
+            }
+
+            // Thay các MeshCollider phức tạp/nặng bằng 1 BoxCollider gọn sạch bám đúng thân hình ảnh
+            foreach (var c in inst.GetComponentsInChildren<Collider>(true))
+                Object.DestroyImmediate(c);
+
+            var rends = inst.GetComponentsInChildren<Renderer>(true);
+            if (rends.Length > 0)
+            {
+                Bounds worldB = rends[0].bounds;
+                for (int i = 1; i < rends.Length; i++) worldB.Encapsulate(rends[i].bounds);
+
+                var bc = inst.AddComponent<BoxCollider>();
+                bc.center = inst.transform.InverseTransformPoint(worldB.center);
+                Vector3 lossy = inst.transform.lossyScale;
+                float sx = Mathf.Abs(lossy.x) > 0.001f ? Mathf.Abs(lossy.x) : 1f;
+                float sy = Mathf.Abs(lossy.y) > 0.001f ? Mathf.Abs(lossy.y) : 1f;
+                float sz = Mathf.Abs(lossy.z) > 0.001f ? Mathf.Abs(lossy.z) : 1f;
+                Vector3 s = worldB.size;
+                bc.size = new Vector3(
+                    Mathf.Max(0.35f, s.x * colliderFitRatio) / sx,
+                    Mathf.Max(0.40f, s.y * 0.96f) / sy,
+                    Mathf.Max(0.35f, s.z * colliderFitRatio) / sz);
+
+                var mod = inst.AddComponent<NavMeshModifier>();
+                mod.overrideArea = true;
+                mod.area = 1; // Not Walkable
+                mod.applyToChildren = true;
+            }
+
+            return inst;
         }
 
-        private static ZombieSpawner BuildCoreSystemsAndCombat(
+        // ==================== CỐT LÕI MVC, ÂM NHẠC THÍCH ỨNG & CHIẾN ĐẤU ====================
+
+        private static void BuildCoreMVCAndCombat(
             int levelIndex,
             string levelName,
             string nextLevelScene,
             Vector3 playerSpawnPos,
             Vector3[] spawnCoords,
-            bool enableGiantBoss)
+            bool enableGiantBoss,
+            float menuCamRadius,
+            float menuCamHeight)
         {
-            // 1. Managers Root (GameLoop, SoundManager, PooledVFXManager)
-            var managers = new GameObject("GameSystems");
+            // 1. GameManager + SoundManager (Nhạc nền thích ứng Menu / Chiến đấu / Boss + SFX)
+            var managerGo = new GameObject("GameManager");
+            var gameManager = managerGo.AddComponent<GameManager>();
+            gameManager.CauHinhManChoi(levelIndex, levelName, 180f, nextLevelScene);
 
-            var loop = managers.AddComponent<GameLoop>();
-            loop.ConfigureLevel(levelIndex, levelName, 180f, nextLevelScene);
+            var sound = managerGo.AddComponent<SoundManager>();
+            sound.GanNhacNen(
+                menu: AssetDatabase.LoadAssetAtPath<AudioClip>(levelIndex == 1 ? MusicMenuLevel1 : MusicMenuLevel2),
+                chienDau: AssetDatabase.LoadAssetAtPath<AudioClip>(MusicCombatMain),
+                caoTraoBoss: AssetDatabase.LoadAssetAtPath<AudioClip>(MusicBossIntense));
 
-            var sound = managers.AddComponent<SoundManager>();
-            sound.AssignClips(
-                rifle: LoadClips(
+            sound.GanDanhSachAmThanh(
+                sungTruong: LoadClips(
                     "Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/AssaultRifles/AutoGun_1p_01.wav",
                     "Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/AssaultRifles/AutoGun_1p_02.wav"),
                 shotgun: LoadClips(
                     "Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/Shotguns/JackHammer_1p_01.wav",
                     "Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/Shotguns/JackHammer_1p_02.wav",
                     "Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/Shotguns/JackHammer_1p_03.wav"),
-                switchGun: AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/Pistols/Pistol_ClipIn_05.wav"),
-                bombMain: AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/SniperRifles/AntiMaterialRifle_1p_01.wav"),
-                bombSub: AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/Z-Extrem/HeavyLaserLauncher1.wav"),
-                growls: LoadClips(
+                doiSung: AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/Pistols/Pistol_ClipIn_05.wav"),
+                noChinh: AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/SniperRifles/AntiMaterialRifle_1p_01.wav"),
+                noPhu: AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/Z-Extrem/HeavyLaserLauncher1.wav"),
+                gam: LoadClips(
                     "Assets/_ExternalAssets/Audio/Zombie_Voice_Audio_Pack_Free/Tybug Studios/Zombie Voice Pack - Free/Zombie Growl/zombie_growl_010.wav",
                     "Assets/_ExternalAssets/Audio/Zombie_Voice_Audio_Pack_Free/Tybug Studios/Zombie Voice Pack - Free/Zombie Growl/zombie_growl_023.wav",
                     "Assets/_ExternalAssets/Audio/Zombie_Voice_Audio_Pack_Free/Tybug Studios/Zombie Voice Pack - Free/Zombie Moan/zombie_moan_001.wav"),
-                attacks: LoadClips(
+                tanCong: LoadClips(
                     "Assets/_ExternalAssets/Audio/Zombie_Voice_Audio_Pack_Free/Tybug Studios/Zombie Voice Pack - Free/Zombie Aggressive/zombie_agressive_039.wav",
                     "Assets/_ExternalAssets/Audio/Zombie_Voice_Audio_Pack_Free/Tybug Studios/Zombie Voice Pack - Free/Zombie Aggressive/zombie_agressive_044.wav",
                     "Assets/_ExternalAssets/Audio/Zombie_Voice_Audio_Pack_Free/Tybug Studios/Zombie Voice Pack - Free/Zombie Hiss/zombie_hiss_010.wav"),
-                deaths: LoadClips(
+                chet: LoadClips(
                     "Assets/_ExternalAssets/Audio/Zombie_Voice_Audio_Pack_Free/Tybug Studios/Zombie Voice Pack - Free/Zombie Death/zombie_death_004.wav",
                     "Assets/_ExternalAssets/Audio/Zombie_Voice_Audio_Pack_Free/Tybug Studios/Zombie Voice Pack - Free/Zombie Death/zombie_death_010.wav"),
-                hits: LoadClips(
+                trungDan: LoadClips(
                     "Assets/_ExternalAssets/Audio/Zombie_Voice_Audio_Pack_Free/Tybug Studios/Zombie Voice Pack - Free/Zombie Grunt/zombie_grunt_006.wav"));
 
-            var vfxMgr = managers.AddComponent<PooledVFXManager>();
-            vfxMgr.AssignPrefabs(
+            var vfxMgr = managerGo.AddComponent<PooledVFXManager>();
+            vfxMgr.GanPrefabVFX(
                 AssetDatabase.LoadAssetAtPath<ParticleSystem>("Assets/_Game/Prefabs/VFX/VFX_MuzzleFlash.prefab"),
                 AssetDatabase.LoadAssetAtPath<ParticleSystem>("Assets/_Game/Prefabs/VFX/VFX_BulletImpact.prefab"),
                 AssetDatabase.LoadAssetAtPath<ParticleSystem>("Assets/_Game/Prefabs/VFX/VFX_ZombieBlood.prefab"),
                 AssetDatabase.LoadAssetAtPath<ParticleSystem>("Assets/_Game/Prefabs/VFX/VFX_BombExplosion.prefab"),
                 AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_BulletTracer.mat"));
 
-            // 2. Player Soldier Instance
+            // 2. Nhân vật Người Lính (SoldierController + SoldierView)
             var playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Player/Soldier_Player.prefab");
             var playerGo = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
             playerGo.transform.position = playerSpawnPos;
             var soldier = playerGo.GetComponent<SoldierController>();
 
-            // 3. Cinemachine Top-Down Follow Camera Rig (Requirement #1!)
+            // 3. Hệ thống Camera Cinemachine 6.7 (tầm nhìn xa 240m bao trọn dãy núi chân trời!)
             var mainCamGo = new GameObject("Main Camera");
             mainCamGo.tag = "MainCamera";
             var cam = mainCamGo.AddComponent<Camera>();
             cam.fieldOfView = 48f;
             cam.nearClipPlane = 0.3f;
-            cam.farClipPlane = 140f;
+            cam.farClipPlane = 240f;
             cam.clearFlags = CameraClearFlags.Skybox;
             mainCamGo.AddComponent<AudioListener>();
             var urpCam = mainCamGo.AddComponent<UniversalAdditionalCameraData>();
             urpCam.renderPostProcessing = true;
-            mainCamGo.AddComponent<CinemachineBrain>();
+            urpCam.volumeLayerMask = ~0;
+            var brain = mainCamGo.AddComponent<CinemachineBrain>();
+            brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, 0.75f);
             mainCamGo.transform.position = playerSpawnPos + new Vector3(0f, 14.0f, -10.5f);
             mainCamGo.transform.LookAt(playerSpawnPos + Vector3.up * 0.8f);
 
             var cmCamGo = new GameObject("CM_TopDownCam");
             var cmCam = cmCamGo.AddComponent<CinemachineCamera>();
+            cmCam.Priority.Value = 10;
             cmCam.Follow = playerGo.transform;
             cmCam.LookAt = playerGo.transform;
             cmCam.Lens.FieldOfView = 48f;
+            cmCam.Lens.FarClipPlane = 240f;
 
             var follow = cmCamGo.AddComponent<CinemachineFollow>();
             follow.FollowOffset = new Vector3(0f, 14.0f, -10.5f);
@@ -467,36 +1176,46 @@ namespace ZombieWar.EditorTools
             var rotComp = cmCamGo.AddComponent<CinemachineRotationComposer>();
             rotComp.TargetOffset = new Vector3(0f, 0.85f, 0f);
             rotComp.Damping = new Vector2(0.35f, 0.35f);
-
             cmCamGo.AddComponent<CinemachineImpulseListener>();
 
-            // 4. Zombie Spawner (4 cardinal sides + escalating intensity)
+            var menuCamGo = new GameObject("CM_MenuOrbitCam");
+            var menuCmCam = menuCamGo.AddComponent<CinemachineCamera>();
+            menuCmCam.Priority.Value = 20;
+            menuCmCam.Lens.FieldOfView = 44f;
+            menuCmCam.Lens.FarClipPlane = 240f;
+            menuCamGo.transform.position = playerSpawnPos + new Vector3(-menuCamRadius * 0.6f, menuCamHeight, -menuCamRadius * 0.8f);
+            menuCamGo.transform.LookAt(playerSpawnPos + Vector3.up * 1.1f);
+            var menuOrbit = menuCamGo.AddComponent<MenuOrbitCamera>();
+            menuOrbit.CauHinh(menuCmCam, playerGo.transform, menuCamRadius, menuCamHeight);
+
+            // 4. ZombieSpawnerController (6 điểm sinh zombie từ các khe đèo)
             var spawnerGo = new GameObject("ZombieSpawner");
-            var spawner = spawnerGo.AddComponent<ZombieSpawner>();
+            var spawner = spawnerGo.AddComponent<ZombieSpawnerController>();
             var pts = new Transform[spawnCoords.Length];
             for (int i = 0; i < spawnCoords.Length; i++)
             {
-                var pt = new GameObject($"SpawnPoint_{i + 1}");
+                var pt = new GameObject($"DiemSpawn_{i + 1}");
                 pt.transform.SetParent(spawnerGo.transform, false);
                 pt.transform.position = spawnCoords[i];
                 pts[i] = pt.transform;
             }
-            spawner.Configure(
-                AssetDatabase.LoadAssetAtPath<ZombieAI>("Assets/_Game/Prefabs/Enemies/Zombie_Normal.prefab"),
-                AssetDatabase.LoadAssetAtPath<ZombieAI>("Assets/_Game/Prefabs/Enemies/Zombie_Runner.prefab"),
-                AssetDatabase.LoadAssetAtPath<ZombieAI>("Assets/_Game/Prefabs/Enemies/Zombie_GiantBoss.prefab"),
+            spawner.CauHinh(
+                AssetDatabase.LoadAssetAtPath<ZombieController>("Assets/_Game/Prefabs/Enemies/Zombie_Normal.prefab"),
+                AssetDatabase.LoadAssetAtPath<ZombieController>("Assets/_Game/Prefabs/Enemies/Zombie_Runner.prefab"),
+                AssetDatabase.LoadAssetAtPath<ZombieController>("Assets/_Game/Prefabs/Enemies/Zombie_GiantBoss.prefab"),
                 pts,
                 enableGiantBoss);
 
-            // 5. EventSystem (InputSystemUIInputModule — required since activeInputHandler == 1!)
+            // 5. EventSystem chuẩn New Input System
             var esGo = new GameObject("EventSystem");
             esGo.AddComponent<EventSystem>();
             esGo.AddComponent<InputSystemUIInputModule>();
 
-            // 6. Multi-Resolution Tactical uGUI HUD + Virtual Joystick
-            BuildMultiResolutionHUD(soldier, spawner, levelName);
+            // 6. Giao diện Stone UI + Font cổ tiếng Việt (có thêm nút Bật/Tắt Nhạc Nền)
+            var hudView = BuildStoneVietnameseHUD(soldier, levelName, levelIndex);
 
-            return spawner;
+            // 7. Nối toàn bộ dây MVC vào GameManager
+            gameManager.GanLienKetScene(hudView, soldier, spawner, menuOrbit);
         }
 
         private static AudioClip[] LoadClips(params string[] paths)
@@ -510,13 +1229,28 @@ namespace ZombieWar.EditorTools
             return list.ToArray();
         }
 
-        private static void BuildMultiResolutionHUD(SoldierController soldier, ZombieSpawner spawner, string levelName)
+        // ==================== GIAO DIỆN STONE UI + FONT CỔ TIẾNG VIỆT ====================
+
+        private static GameHUDView BuildStoneVietnameseHUD(SoldierController soldier, string levelName, int levelIndex)
         {
             var rectSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_Rect.png");
-            var panelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_RoundedPanel.png");
+            var roundedSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_RoundedPanel.png");
             var circleSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_Circle.png");
             var ringSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_Ring.png");
             var vignetteSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_Vignette.png");
+
+            var stoneFrameMoss = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/StoneFrame_Moss.png");
+            var stoneFrameRed = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/StoneFrame_Red.png");
+            var stoneFrameGrey = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/StoneFrame_Grey.png");
+            var stoneBarMoss = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/StoneBar_Moss.png");
+            var stoneBarAmber = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/StoneBar_Amber.png");
+            var stoneBarTeal = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/StoneBar_Teal.png");
+            var stoneBarRed = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/StoneBar_Red.png");
+            var stoneSlabGrey = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/StoneSlab_Grey.png");
+
+            var iconPause = AssetDatabase.LoadAssetAtPath<Sprite>(ZombieWarAssetBuilder.StoneUiRoot + "/Buttons_512x512/Moss_Green/button_moss_green4.png");
+            var iconAudio = AssetDatabase.LoadAssetAtPath<Sprite>(ZombieWarAssetBuilder.StoneUiRoot + "/Buttons_512x512/Moss_Green/button_moss_green30.png");
+            var iconPlay = AssetDatabase.LoadAssetAtPath<Sprite>(ZombieWarAssetBuilder.StoneUiRoot + "/Buttons_512x512/Moss_Green/button_moss_green1.png");
 
             var canvasGo = new GameObject("HUD_Canvas");
             var canvas = canvasGo.AddComponent<Canvas>();
@@ -530,226 +1264,288 @@ namespace ZombieWar.EditorTools
             scaler.matchWidthOrHeight = 0.5f;
 
             canvasGo.AddComponent<GraphicRaycaster>();
-            var hudCtrl = canvasGo.AddComponent<GameHUDController>();
+            var hudView = canvasGo.AddComponent<GameHUDView>();
 
-            // Damage Red Vignette (full-screen edge overlay, non-raycast!)
-            var dmgGo = CreateUIObject("DamageVignette", canvasGo.transform);
+            var dmgGo = CreateUIObject("VienDoBiThuong", canvasGo.transform);
             StretchFull(dmgGo.GetComponent<RectTransform>());
-            var dmgImg = dmgGo.AddComponent<UnityEngine.UI.Image>();
+            var dmgImg = dmgGo.AddComponent<Image>();
             dmgImg.sprite = vignetteSprite;
             dmgImg.color = new Color(ZombieWarPalette.DamageVignette.r, ZombieWarPalette.DamageVignette.g, ZombieWarPalette.DamageVignette.b, 0f);
             dmgImg.raycastTarget = false;
 
-            // SafeArea Root (adapts cleanly to phone notches / multi-resolution!)
             var safeGo = CreateUIObject("SafeAreaRoot", canvasGo.transform);
             StretchFull(safeGo.GetComponent<RectTransform>());
             safeGo.AddComponent<SafeAreaFitter>();
 
-            // --- PLAY HUD LAYER ---
-            var playLayer = CreateUIObject("PlayHUDLayer", safeGo.transform);
+            // ==================== LỚP HUD KHI ĐANG CHIẾN ĐẤU ====================
+            var playLayer = CreateUIObject("LopHudKhiChoi", safeGo.transform);
             StretchFull(playLayer.GetComponent<RectTransform>());
 
-            // 1. TOP-LEFT: Soldier HP Bar + Level Tag
-            var hpCard = CreatePanel("HealthCard", playLayer.transform, panelSprite, ZombieWarPalette.PanelBg);
-            AnchorCorner(hpCard.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(36f, -32f), new Vector2(440f, 112f));
+            var hpCard = CreateStoneCard("KhungMau", playLayer.transform, roundedSprite, stoneFrameGrey, new Color(0.08f, 0.09f, 0.11f, 0.86f), Color.white, 2.8f, 12f);
+            AnchorCorner(hpCard.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -24f), new Vector2(504f, 132f));
 
-            var lvLabel = CreateTMP("LevelLabel", hpCard.transform, levelName, 17f, FontStyles.Bold, ZombieWarPalette.AccentAmber, TextAlignmentOptions.Left);
-            AnchorCorner(lvLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20f, -14f), new Vector2(400f, 24f));
+            var lvLabel = CreateTMP("TenManChoi", hpCard.transform, levelName, 18f, _bodyFont, ZombieWarPalette.AccentAmber, TextAlignmentOptions.Left);
+            AnchorCorner(lvLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(32f, -26f), new Vector2(440f, 26f));
 
-            var hpBarBg = CreatePanel("HealthBarBg", hpCard.transform, rectSprite, ZombieWarPalette.PanelBgLight);
-            AnchorCorner(hpBarBg.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(20f, 20f), new Vector2(400f, 36f));
+            var hpBarBg = CreatePanel("NenThanhMau", hpCard.transform, rectSprite, new Color(0.06f, 0.07f, 0.08f, 0.94f));
+            AnchorCorner(hpBarBg.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(32f, 28f), new Vector2(440f, 36f));
 
-            var hpFillGo = CreateUIObject("HealthFill", hpBarBg.transform);
+            var hpFillGo = CreateUIObject("ThanhMauFill", hpBarBg.transform);
             StretchFull(hpFillGo.GetComponent<RectTransform>());
-            var hpFillImg = hpFillGo.AddComponent<UnityEngine.UI.Image>();
+            var hpFillImg = hpFillGo.AddComponent<Image>();
             hpFillImg.sprite = rectSprite;
-            hpFillImg.type = UnityEngine.UI.Image.Type.Filled;
-            hpFillImg.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
+            hpFillImg.type = Image.Type.Filled;
+            hpFillImg.fillMethod = Image.FillMethod.Horizontal;
             hpFillImg.fillAmount = 1f;
             hpFillImg.color = ZombieWarPalette.HealthGreen;
             hpFillImg.raycastTarget = false;
 
-            var hpTxt = CreateTMP("HealthText", hpBarBg.transform, "100 / 100", 22f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
+            var hpTxt = CreateTMP("ChuMau", hpBarBg.transform, "HP  100 / 100", 22f, _bodyFont, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
             StretchFull(hpTxt.rectTransform);
 
-            // 2. TOP-CENTER: 3-Minute Survival Countdown + Wave Counter
-            var timerCard = CreatePanel("TimerCard", playLayer.transform, panelSprite, ZombieWarPalette.PanelBg);
-            AnchorCorner(timerCard.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -32f), new Vector2(290f, 112f));
+            var timerCard = CreateStoneCard("KhungDongHo", playLayer.transform, roundedSprite, stoneFrameMoss, new Color(0.08f, 0.09f, 0.11f, 0.88f), Color.white, 2.8f, 12f);
+            AnchorCorner(timerCard.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(316f, 134f));
 
-            var timerTxt = CreateTMP("TimerText", timerCard.transform, "03:00", 48f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
-            AnchorCorner(timerTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(260f, 58f));
+            var timerTxt = CreateTMP("ChuDongHo", timerCard.transform, "03:00", 44f, _titleFont, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
+            AnchorCorner(timerTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(260f, 54f));
 
-            var waveTxt = CreateTMP("WaveText", timerCard.transform, "WAVE 1/6", 20f, FontStyles.Bold, ZombieWarPalette.AccentAmber, TextAlignmentOptions.Center);
-            AnchorCorner(waveTxt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(260f, 28f));
+            var waveTxt = CreateTMP("ChuDotZombie", timerCard.transform, "ĐỢT 1/6", 19f, _bodyFont, ZombieWarPalette.AccentAmber, TextAlignmentOptions.Center);
+            AnchorCorner(waveTxt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 28f), new Vector2(260f, 28f));
 
-            // 3. TOP-RIGHT: Kills & Score + Pause Button
-            var scoreCard = CreatePanel("ScoreCard", playLayer.transform, panelSprite, ZombieWarPalette.PanelBg);
-            AnchorCorner(scoreCard.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-124f, -32f), new Vector2(300f, 76f));
+            var scoreCard = CreateStoneCard("KhungDiem", playLayer.transform, roundedSprite, stoneFrameGrey, new Color(0.08f, 0.09f, 0.11f, 0.86f), Color.white, 3.2f, 6f);
+            AnchorCorner(scoreCard.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-124f, -24f), new Vector2(330f, 84f));
 
-            var killsTxt = CreateTMP("KillsText", scoreCard.transform, "KILLS 0  •  0", 24f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
+            var killsTxt = CreateTMP("ChuHaGuc", scoreCard.transform, "HẠ GỤC: 0  •  0", 22f, _bodyFont, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
             StretchFull(killsTxt.rectTransform);
 
-            var pauseBtn = CreateTacticalButton("PauseButton", playLayer.transform, panelSprite, "II", 28f, ZombieWarPalette.PanelBgLight, ZombieWarPalette.TextPrimary);
-            AnchorCorner(pauseBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-36f, -32f), new Vector2(76f, 76f));
+            var pauseBtn = CreateIconButton("NutTamDung", playLayer.transform, iconPause != null ? iconPause : stoneSlabGrey);
+            AnchorCorner(pauseBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-28f, -24f), new Vector2(84f, 84f));
 
-            // 4. WAVE / BOSS ALERT BANNER (Upper-center below timer)
-            var bannerGo = CreatePanel("WaveBanner", playLayer.transform, panelSprite, ZombieWarPalette.PanelBg);
+            var bannerGo = CreatePanel("ThongBaoDot", playLayer.transform, stoneBarRed != null ? stoneBarRed : roundedSprite, Color.white);
             var bannerRect = bannerGo.GetComponent<RectTransform>();
-            AnchorCorner(bannerRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -162f), new Vector2(560f, 64f));
-            var bannerTxt = CreateTMP("BannerText", bannerGo.transform, "WAVE 1 — SURVIVE!", 28f, FontStyles.Bold, ZombieWarPalette.AccentAmber, TextAlignmentOptions.Center);
+            AnchorCorner(bannerRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -158f), new Vector2(680f, 76f));
+            var bannerTxt = CreateTMP("ChuThongBao", bannerGo.transform, "SINH TỒN 03:00!", 30f, _titleFont, ZombieWarPalette.AccentAmber, TextAlignmentOptions.Center);
             StretchFull(bannerTxt.rectTransform);
 
-            // 5. BOTTOM-LEFT: Virtual Joystick (Multi-touch mobile control!)
             var joyBaseGo = CreateUIObject("VirtualJoystick", playLayer.transform);
             var joyBaseRect = joyBaseGo.GetComponent<RectTransform>();
             AnchorCorner(joyBaseRect, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(72f, 68f), new Vector2(240f, 240f));
-            var joyRingImg = joyBaseGo.AddComponent<UnityEngine.UI.Image>();
+            var joyRingImg = joyBaseGo.AddComponent<Image>();
             joyRingImg.sprite = ringSprite;
             joyRingImg.color = ZombieWarPalette.JoystickRing;
             joyRingImg.raycastTarget = true;
 
-            var joyKnobGo = CreateUIObject("JoystickKnob", joyBaseGo.transform);
+            var joyKnobGo = CreateUIObject("NumJoystick", joyBaseGo.transform);
             var joyKnobRect = joyKnobGo.GetComponent<RectTransform>();
             joyKnobRect.anchorMin = new Vector2(0.5f, 0.5f);
             joyKnobRect.anchorMax = new Vector2(0.5f, 0.5f);
             joyKnobRect.pivot = new Vector2(0.5f, 0.5f);
             joyKnobRect.sizeDelta = new Vector2(96f, 96f);
             joyKnobRect.anchoredPosition = Vector2.zero;
-            var knobImg = joyKnobGo.AddComponent<UnityEngine.UI.Image>();
+            var knobImg = joyKnobGo.AddComponent<Image>();
             knobImg.sprite = circleSprite;
             knobImg.color = ZombieWarPalette.JoystickKnob;
             knobImg.raycastTarget = false;
 
             var joyComp = joyBaseGo.AddComponent<VirtualJoystick>();
-            joyComp.Configure(joyBaseRect, joyKnobRect, 80f);
+            joyComp.CauHinh(joyBaseRect, joyKnobRect, 80f);
 
-            // 6. BOTTOM-RIGHT: FIRE (HoldButton) + BOMB (Radial Cooldown) + SWITCH GUN Button
-            // Big FIRE button
-            var fireGo = CreateUIObject("FireButton", playLayer.transform);
-            AnchorCorner(fireGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-64f, 68f), new Vector2(204f, 204f));
-            var fireImg = fireGo.AddComponent<UnityEngine.UI.Image>();
+            var fireGo = CreateUIObject("NutBan", playLayer.transform);
+            AnchorCorner(fireGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-60f, 64f), new Vector2(204f, 204f));
+            var fireImg = fireGo.AddComponent<Image>();
             fireImg.sprite = circleSprite;
-            fireImg.color = new Color(0.86f, 0.24f, 0.16f, 0.90f);
+            fireImg.color = new Color(0.84f, 0.22f, 0.14f, 0.92f);
             fireImg.raycastTarget = true;
-            var fireOutline = CreateUIObject("FireRing", fireGo.transform);
+            var fireOutline = CreateUIObject("VienNutBan", fireGo.transform);
             StretchFull(fireOutline.GetComponent<RectTransform>());
-            var fireRingImg = fireOutline.AddComponent<UnityEngine.UI.Image>();
+            var fireRingImg = fireOutline.AddComponent<Image>();
             fireRingImg.sprite = ringSprite;
             fireRingImg.color = ZombieWarPalette.AccentAmber;
             fireRingImg.raycastTarget = false;
-            var fireLabel = CreateTMP("FireLabel", fireGo.transform, "FIRE", 36f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
+            var fireLabel = CreateTMP("ChuNutBan", fireGo.transform, "BẮN", 46f, _titleFont, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
             StretchFull(fireLabel.rectTransform);
             var holdFire = fireGo.AddComponent<HoldButton>();
 
-            // BOMB button (to the left of FIRE)
-            var bombGo = CreateUIObject("BombButton", playLayer.transform);
-            AnchorCorner(bombGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-296f, 76f), new Vector2(142f, 142f));
-            var bombImg = bombGo.AddComponent<UnityEngine.UI.Image>();
+            var bombGo = CreateUIObject("NutNemBom", playLayer.transform);
+            AnchorCorner(bombGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-292f, 72f), new Vector2(146f, 146f));
+            var bombImg = bombGo.AddComponent<Image>();
             bombImg.sprite = circleSprite;
-            bombImg.color = new Color(0.88f, 0.52f, 0.08f, 0.92f);
-            var bombBtn = bombGo.AddComponent<UnityEngine.UI.Button>();
+            bombImg.color = new Color(0.86f, 0.50f, 0.08f, 0.94f);
+            var bombBtn = bombGo.AddComponent<Button>();
             bombBtn.targetGraphic = bombImg;
 
-            var bombCdGo = CreateUIObject("BombCooldownFill", bombGo.transform);
+            var bombCdGo = CreateUIObject("VongHoiBom", bombGo.transform);
             StretchFull(bombCdGo.GetComponent<RectTransform>());
-            var bombCdImg = bombCdGo.AddComponent<UnityEngine.UI.Image>();
+            var bombCdImg = bombCdGo.AddComponent<Image>();
             bombCdImg.sprite = circleSprite;
-            bombCdImg.type = UnityEngine.UI.Image.Type.Filled;
-            bombCdImg.fillMethod = UnityEngine.UI.Image.FillMethod.Radial360;
+            bombCdImg.type = Image.Type.Filled;
+            bombCdImg.fillMethod = Image.FillMethod.Radial360;
             bombCdImg.fillAmount = 0f;
             bombCdImg.color = new Color(0.05f, 0.07f, 0.10f, 0.78f);
             bombCdImg.raycastTarget = false;
 
-            var bombTitle = CreateTMP("BombTitle", bombGo.transform, "BOMB", 24f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
-            AnchorCorner(bombTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 16f), new Vector2(128f, 34f));
+            var bombTitle = CreateTMP("ChuBom", bombGo.transform, "BOM", 32f, _titleFont, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
+            AnchorCorner(bombTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 16f), new Vector2(130f, 38f));
 
-            var bombCdTxt = CreateTMP("BombStatus", bombGo.transform, "READY", 18f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
-            AnchorCorner(bombCdTxt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -18f), new Vector2(128f, 28f));
+            var bombCdTxt = CreateTMP("TrangThaiBom", bombGo.transform, "SẴN SÀNG", 16f, _bodyFont, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
+            AnchorCorner(bombCdTxt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -22f), new Vector2(132f, 28f));
 
-            // SWITCH GUN button (above FIRE / BOMB)
-            var switchGo = CreatePanel("SwitchGunButton", playLayer.transform, panelSprite, ZombieWarPalette.PanelBgLight);
-            AnchorCorner(switchGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-64f, 296f), new Vector2(310f, 92f));
-            switchGo.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
-            var switchBtn = switchGo.AddComponent<UnityEngine.UI.Button>();
-            switchBtn.targetGraphic = switchGo.GetComponent<UnityEngine.UI.Image>();
+            var switchGo = CreatePanel("NutDoiSung", playLayer.transform, stoneBarTeal != null ? stoneBarTeal : roundedSprite, Color.white);
+            AnchorCorner(switchGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-60f, 292f), new Vector2(340f, 100f));
+            switchGo.GetComponent<Image>().raycastTarget = true;
+            var switchBtn = switchGo.AddComponent<Button>();
+            switchBtn.targetGraphic = switchGo.GetComponent<Image>();
 
-            var gunCodeTxt = CreateTMP("GunCode", switchGo.transform, "[1/2] RIFLE  •  SWITCH", 16f, FontStyles.Bold, ZombieWarPalette.AccentCyan, TextAlignmentOptions.Left);
-            AnchorCorner(gunCodeTxt.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -14f), new Vector2(276f, 24f));
+            var gunCodeTxt = CreateTMP("MaSung", switchGo.transform, "[1/2] SÚNG TRƯỜNG • ĐỔI", 17f, _bodyFont, ZombieWarPalette.AccentAmber, TextAlignmentOptions.Center);
+            AnchorCorner(gunCodeTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(310f, 24f));
 
-            var gunNameTxt = CreateTMP("GunName", switchGo.transform, "M4-TACTICAL", 28f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Left);
-            AnchorCorner(gunNameTxt.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(18f, 14f), new Vector2(276f, 38f));
+            var gunNameTxt = CreateTMP("TenSung", switchGo.transform, "M4-TACTICAL", 32f, _titleFont, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
+            AnchorCorner(gunNameTxt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(300f, 44f));
 
-            // --- START / TITLE OVERLAY ---
-            var startPanel = CreateOverlayBackdrop("StartPanel", safeGo.transform);
-            var startCard = CreatePanel("StartCard", startPanel.transform, panelSprite, ZombieWarPalette.PanelBg);
-            AnchorCorner(startCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(780f, 470f));
+            // ==================== MENU CHÍNH SINH ĐỘNG (STONE UI + CHỮ CỔ 13+) ====================
+            var startPanel = CreateOverlayBackdrop("PanelMenuChinh", safeGo.transform, 0.32f);
 
-            var titleTxt = CreateTMP("Title", startCard.transform, "ZOMBIE WAR", 62f, FontStyles.Bold, ZombieWarPalette.AccentAmber, TextAlignmentOptions.Center);
-            AnchorCorner(titleTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(700f, 74f));
+            var startCard = CreateStoneCard("KhungMenuChinh", startPanel.transform, roundedSprite, stoneFrameMoss, new Color(0.07f, 0.08f, 0.10f, 0.86f), Color.white, 1.35f, 30f);
+            AnchorCorner(startCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -6f), new Vector2(900f, 624f));
 
-            var subTxt = CreateTMP("Brief", startCard.transform,
-                $"{levelName}\nSurvive 03:00 against zombie hordes from all 4 sides.\nJoystick / WASD: Move  •  FIRE / Space  •  Gun [Q]  •  Bomb [E]",
-                21f, FontStyles.Normal, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Center);
-            AnchorCorner(subTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -135f), new Vector2(700f, 110f));
+            var titleWrap = CreateUIObject("TieuDeMenu", startCard.transform);
+            var titleWrapRect = titleWrap.GetComponent<RectTransform>();
+            AnchorCorner(titleWrapRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(780f, 126f));
 
-            var startPlayBtn = CreateTacticalButton("StartPlayButton", startCard.transform, panelSprite, "DEPLOY & FIGHT", 32f, ZombieWarPalette.AccentAmber, ZombieWarPalette.PanelBg);
-            AnchorCorner(startPlayBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 130f), new Vector2(360f, 84f));
+            var titleTxt = CreateTMP("ChuTieuDeChinh", titleWrap.transform, "ĐẠI CHIẾN ZOMBIE", 70f, _titleFont, ZombieWarPalette.AccentAmber, TextAlignmentOptions.Center);
+            AnchorCorner(titleTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(760f, 88f));
 
-            var startLv1Btn = CreateTacticalButton("SelectLevel1Button", startCard.transform, panelSprite, "LEVEL 1: OUTPOST", 20f, ZombieWarPalette.PanelBgLight, ZombieWarPalette.TextPrimary);
-            AnchorCorner(startLv1Btn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-175f, 36f), new Vector2(310f, 64f));
+            var tagTxt = CreateTMP("PhuDeMenu", titleWrap.transform, "—  SINH TỒN 3 PHÚT  •  PHÁO ĐÀI HOÀNG HÔN  —", 19f, _bodyFont, ZombieWarPalette.AccentCyan, TextAlignmentOptions.Center);
+            AnchorCorner(tagTxt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 2f), new Vector2(740f, 30f));
 
-            var startLv2Btn = CreateTacticalButton("SelectLevel2Button", startCard.transform, panelSprite, "LEVEL 2: SLOPES + BOSS", 20f, ZombieWarPalette.PanelBgLight, ZombieWarPalette.AccentCyan);
-            AnchorCorner(startLv2Btn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(175f, 36f), new Vector2(310f, 64f));
+            var briefBg = CreatePanel("KhungHuongDan", startCard.transform, roundedSprite, new Color(0.05f, 0.06f, 0.08f, 0.74f));
+            AnchorCorner(briefBg.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -220f), new Vector2(760f, 88f));
+            var subTxt = CreateTMP("MoTaNhiemVu", briefBg.transform,
+                $"Đang chọn: {levelName}\nDi chuyển: Joystick / WASD  •  Bắn: BẮN / Space  •  Đổi súng: [Q]  •  Bom: [E]",
+                18f, _bodyFont, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
+            StretchFull(subTxt.rectTransform);
 
-            // --- PAUSE OVERLAY ---
-            var pausePanel = CreateOverlayBackdrop("PausePanel", safeGo.transform);
-            var pauseCard = CreatePanel("PauseCard", pausePanel.transform, panelSprite, ZombieWarPalette.PanelBg);
-            AnchorCorner(pauseCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(520f, 340f));
-            var pauseTitle = CreateTMP("PauseTitle", pauseCard.transform, "PAUSED", 48f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
-            AnchorCorner(pauseTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(460f, 60f));
+            var startPlayBtn = CreateStoneButton("NutBatDauChoi", startCard.transform, stoneBarAmber != null ? stoneBarAmber : roundedSprite, "CHIẾN ĐẤU NGAY!", 38f, _titleFont, Color.white, ZombieWarPalette.TextPrimary);
+            AnchorCorner(startPlayBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 194f), new Vector2(490f, 94f));
+            if (iconPlay != null)
+            {
+                var pIcon = CreateUIObject("IconPlay", startPlayBtn.transform);
+                AnchorCorner(pIcon.GetComponent<RectTransform>(), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(24f, 0f), new Vector2(52f, 52f));
+                var pImg = pIcon.AddComponent<Image>();
+                pImg.sprite = iconPlay;
+                pImg.raycastTarget = false;
+                var lblRt = startPlayBtn.GetComponentInChildren<TextMeshProUGUI>().rectTransform;
+                lblRt.offsetMin = new Vector2(68f, 0f);
+                lblRt.offsetMax = new Vector2(-18f, 0f);
+            }
 
-            var resumeBtn = CreateTacticalButton("ResumeButton", pauseCard.transform, panelSprite, "RESUME", 28f, ZombieWarPalette.HealthGreen, ZombieWarPalette.PanelBg);
-            AnchorCorner(resumeBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 132f), new Vector2(320f, 72f));
+            var lv1Tint = levelIndex == 1 ? new Color(1.0f, 1.0f, 1.0f, 1f) : new Color(0.75f, 0.78f, 0.80f, 0.92f);
+            var lv2Tint = levelIndex == 2 ? new Color(1.0f, 1.0f, 1.0f, 1f) : new Color(0.78f, 0.82f, 0.86f, 0.92f);
 
-            var pauseRestartBtn = CreateTacticalButton("PauseRestartButton", pauseCard.transform, panelSprite, "RESTART LEVEL", 24f, ZombieWarPalette.PanelBgLight, ZombieWarPalette.TextPrimary);
-            AnchorCorner(pauseRestartBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(320f, 68f));
+            var startLv1Btn = CreateStoneButton("NutChonMan1", startCard.transform, stoneBarMoss != null ? stoneBarMoss : roundedSprite, "MÀN 1: TIỀN ĐỒN", 21f, _bodyFont, lv1Tint, ZombieWarPalette.TextPrimary);
+            AnchorCorner(startLv1Btn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-190f, 112f), new Vector2(356f, 68f));
+
+            var startLv2Btn = CreateStoneButton("NutChonMan2", startCard.transform, stoneBarTeal != null ? stoneBarTeal : roundedSprite, "MÀN 2: PHÁO ĐÀI + BOSS", 21f, _bodyFont, lv2Tint, ZombieWarPalette.AccentAmber);
+            AnchorCorner(startLv2Btn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(190f, 112f), new Vector2(356f, 68f));
+
+            // Hàng nút Âm thanh tổng + Nhạc nền độc lập ngay dưới
+            var audioMenuBtn = CreateStoneButton("NutAmThanhMenu", startCard.transform, stoneSlabGrey != null ? stoneSlabGrey : roundedSprite, "ÂM THANH: BẬT", 18f, _bodyFont, new Color(0.88f, 0.92f, 0.88f, 1f), ZombieWarPalette.TextPrimary);
+            AnchorCorner(audioMenuBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-184f, 44f), new Vector2(342f, 56f));
+            var audioMenuTxt = audioMenuBtn.GetComponentInChildren<TextMeshProUGUI>();
+            if (iconAudio != null)
+            {
+                var aIcon = CreateUIObject("IconLoa", audioMenuBtn.transform);
+                AnchorCorner(aIcon.GetComponent<RectTransform>(), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(36f, 36f));
+                var aImg = aIcon.AddComponent<Image>();
+                aImg.sprite = iconAudio;
+                aImg.raycastTarget = false;
+                audioMenuTxt.rectTransform.offsetMin = new Vector2(46f, 0f);
+                audioMenuTxt.rectTransform.offsetMax = new Vector2(-10f, 0f);
+            }
+
+            var musicMenuBtn = CreateStoneButton("NutNhacNenMenu", startCard.transform, stoneSlabGrey != null ? stoneSlabGrey : roundedSprite, "NHẠC NỀN: BẬT", 18f, _bodyFont, new Color(0.84f, 0.92f, 0.96f, 1f), ZombieWarPalette.AccentAmber);
+            AnchorCorner(musicMenuBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(184f, 44f), new Vector2(342f, 56f));
+            var musicMenuTxt = musicMenuBtn.GetComponentInChildren<TextMeshProUGUI>();
+
+            // ==================== MÀN HÌNH TẠM DỪNG ====================
+            var pausePanel = CreateOverlayBackdrop("PanelTamDung", safeGo.transform, 0.65f);
+            var pauseCard = CreateStoneCard("KhungTamDung", pausePanel.transform, roundedSprite, stoneFrameMoss, new Color(0.07f, 0.08f, 0.10f, 0.90f), Color.white, 1.35f, 28f);
+            AnchorCorner(pauseCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(640f, 470f));
+
+            var pauseTitle = CreateTMP("TieuDeTamDung", pauseCard.transform, "TẠM DỪNG", 54f, _titleFont, ZombieWarPalette.AccentAmber, TextAlignmentOptions.Center);
+            AnchorCorner(pauseTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -74f), new Vector2(480f, 70f));
+
+            var resumeBtn = CreateStoneButton("NutTiepTuc", pauseCard.transform, stoneBarMoss != null ? stoneBarMoss : roundedSprite, "TIẾP TỤC CHIẾN ĐẤU", 27f, _titleFont, Color.white, ZombieWarPalette.TextPrimary);
+            AnchorCorner(resumeBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 232f), new Vector2(420f, 74f));
+
+            var pauseRestartBtn = CreateStoneButton("NutChoiLaiTamDung", pauseCard.transform, stoneBarAmber != null ? stoneBarAmber : roundedSprite, "CHƠI LẠI MÀN NÀY", 23f, _bodyFont, Color.white, ZombieWarPalette.TextPrimary);
+            AnchorCorner(pauseRestartBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 144f), new Vector2(420f, 68f));
+
+            var pauseAudioBtn = CreateStoneButton("NutAmThanhTamDung", pauseCard.transform, stoneSlabGrey != null ? stoneSlabGrey : roundedSprite, "ÂM THANH: BẬT", 17f, _bodyFont, Color.white, ZombieWarPalette.TextPrimary);
+            AnchorCorner(pauseAudioBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-136f, 56f), new Vector2(256f, 58f));
+            var pauseAudioTxt = pauseAudioBtn.GetComponentInChildren<TextMeshProUGUI>();
+
+            var pauseMusicBtn = CreateStoneButton("NutNhacTamDung", pauseCard.transform, stoneSlabGrey != null ? stoneSlabGrey : roundedSprite, "NHẠC NỀN: BẬT", 17f, _bodyFont, new Color(0.84f, 0.92f, 0.96f, 1f), ZombieWarPalette.AccentAmber);
+            AnchorCorner(pauseMusicBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(136f, 56f), new Vector2(256f, 58f));
+            var pauseMusicTxt = pauseMusicBtn.GetComponentInChildren<TextMeshProUGUI>();
             pausePanel.SetActive(false);
 
-            // --- END (WIN / LOSE) OVERLAY ---
-            var endPanel = CreateOverlayBackdrop("EndPanel", safeGo.transform);
-            var endCard = CreatePanel("EndCard", endPanel.transform, panelSprite, ZombieWarPalette.PanelBg);
-            AnchorCorner(endCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760f, 390f));
+            // ==================== MÀN HÌNH KẾT THÚC (THẮNG / THUA) ====================
+            var endPanel = CreateOverlayBackdrop("PanelKetThuc", safeGo.transform, 0.70f);
+            var endCard = CreateStoneCard("KhungKetThuc", endPanel.transform, roundedSprite, stoneFrameRed, new Color(0.08f, 0.08f, 0.10f, 0.90f), Color.white, 1.35f, 28f);
+            AnchorCorner(endCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(840f, 456f));
 
-            var endTitleTxt = CreateTMP("EndTitle", endCard.transform, "SECTOR CLEARED!", 54f, FontStyles.Bold, ZombieWarPalette.HealthGreen, TextAlignmentOptions.Center);
-            AnchorCorner(endTitleTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -44f), new Vector2(680f, 72f));
+            var endTitleTxt = CreateTMP("TieuDeKetThuc", endCard.transform, "CHIẾN THẮNG RỰC RỠ!", 56f, _titleFont, ZombieWarPalette.HealthGreen, TextAlignmentOptions.Center);
+            AnchorCorner(endTitleTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(740f, 78f));
 
-            var endStatsTxt = CreateTMP("EndStats", endCard.transform, "SURVIVED: 03:00  |  KILLS: 0  |  SCORE: 0", 26f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
-            AnchorCorner(endStatsTxt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(680f, 54f));
+            var endStatsTxt = CreateTMP("ThongKeKetThuc", endCard.transform, "SINH TỒN: 03:00   •   HẠ GỤC: 0   •   ĐIỂM: 0", 24f, _bodyFont, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
+            AnchorCorner(endStatsTxt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(740f, 56f));
 
-            var endRestartBtn = CreateTacticalButton("EndRestartButton", endCard.transform, panelSprite, "PLAY AGAIN", 26f, ZombieWarPalette.AccentAmber, ZombieWarPalette.PanelBg);
-            AnchorCorner(endRestartBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-175f, 44f), new Vector2(310f, 76f));
+            var endRestartBtn = CreateStoneButton("NutChoiLaiKetThuc", endCard.transform, stoneBarAmber != null ? stoneBarAmber : roundedSprite, "CHƠI LẠI", 28f, _titleFont, Color.white, ZombieWarPalette.TextPrimary);
+            AnchorCorner(endRestartBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-185f, 62f), new Vector2(330f, 80f));
 
-            var endNextBtn = CreateTacticalButton("EndNextLevelButton", endCard.transform, panelSprite, "NEXT LEVEL →", 26f, ZombieWarPalette.HealthGreen, ZombieWarPalette.PanelBg);
-            AnchorCorner(endNextBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(175f, 44f), new Vector2(310f, 76f));
+            var endNextBtn = CreateStoneButton("NutManKeTiep", endCard.transform, stoneBarMoss != null ? stoneBarMoss : roundedSprite, "MÀN TIẾP THEO >>", 28f, _titleFont, Color.white, ZombieWarPalette.TextPrimary);
+            AnchorCorner(endNextBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(185f, 62f), new Vector2(330f, 80f));
             endPanel.SetActive(false);
 
-            // Wire SoldierController runtime references (VirtualJoystick + HoldFire)
-            var so = new SerializedObject(soldier);
-            so.FindProperty("joystick").objectReferenceValue = joyComp;
-            so.FindProperty("fireButton").objectReferenceValue = holdFire;
-            so.ApplyModifiedPropertiesWithoutUndo();
+            soldier.GanDieuKhienUI(joyComp, holdFire);
 
-            // Wire GameHUDController references
-            hudCtrl.AssignReferences(
-                soldier, spawner,
+            hudView.GanThamChieuUI(
                 hpFillImg, hpTxt, timerTxt, waveTxt, killsTxt, lvLabel, pauseBtn,
                 switchBtn, gunNameTxt, gunCodeTxt,
                 bombBtn, bombCdImg, bombCdTxt,
                 dmgImg, bannerRect, bannerTxt,
-                playLayer,
-                startPanel, startPlayBtn, startLv1Btn, startLv2Btn,
-                pausePanel, resumeBtn, pauseRestartBtn,
+                playLayer, startPanel, titleWrapRect,
+                startPlayBtn, startLv1Btn, startLv2Btn, audioMenuBtn, audioMenuTxt,
+                pausePanel, resumeBtn, pauseRestartBtn, pauseAudioBtn, pauseAudioTxt,
                 endPanel, endTitleTxt, endStatsTxt, endRestartBtn, endNextBtn);
+            hudView.GanThamChieuNutNhac(musicMenuBtn, musicMenuTxt, pauseMusicBtn, pauseMusicTxt);
+
+            return hudView;
+        }
+
+        private static GameObject CreateStoneCard(
+            string name, Transform parent, Sprite innerSprite, Sprite stoneFrameSprite,
+            Color innerBgColor, Color frameColor, float framePpuMultiplier = 1.35f, float innerInset = 18f)
+        {
+            var root = CreateUIObject(name, parent);
+
+            var bg = CreatePanel("NenTrong", root.transform, innerSprite, innerBgColor);
+            var bgRt = bg.GetComponent<RectTransform>();
+            bgRt.anchorMin = Vector2.zero;
+            bgRt.anchorMax = Vector2.one;
+            bgRt.offsetMin = new Vector2(innerInset, innerInset);
+            bgRt.offsetMax = new Vector2(-innerInset, -innerInset);
+
+            if (stoneFrameSprite != null)
+            {
+                var frame = CreatePanel("VienDa", root.transform, stoneFrameSprite, frameColor);
+                var frameImg = frame.GetComponent<Image>();
+                frameImg.pixelsPerUnitMultiplier = framePpuMultiplier;
+                StretchFull(frame.GetComponent<RectTransform>());
+            }
+
+            return root;
         }
 
         private static GameObject CreateUIObject(string name, Transform parent)
@@ -762,53 +1558,72 @@ namespace ZombieWar.EditorTools
         private static GameObject CreatePanel(string name, Transform parent, Sprite sprite, Color color)
         {
             var go = CreateUIObject(name, parent);
-            var img = go.AddComponent<UnityEngine.UI.Image>();
+            var img = go.AddComponent<Image>();
             img.sprite = sprite;
-            img.type = sprite != null && sprite.border != Vector4.zero ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+            img.type = sprite != null && sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
             img.color = color;
             img.raycastTarget = false;
             return go;
         }
 
-        private static GameObject CreateOverlayBackdrop(string name, Transform parent)
+        private static GameObject CreateOverlayBackdrop(string name, Transform parent, float alpha)
         {
             var go = CreateUIObject(name, parent);
             StretchFull(go.GetComponent<RectTransform>());
-            var img = go.AddComponent<UnityEngine.UI.Image>();
-            img.color = new Color(0.03f, 0.04f, 0.06f, 0.72f);
+            var img = go.AddComponent<Image>();
+            img.color = new Color(0.03f, 0.04f, 0.06f, alpha);
             img.raycastTarget = true;
             return go;
         }
 
-        private static TextMeshProUGUI CreateTMP(string name, Transform parent, string text, float size, FontStyles style, Color color, TextAlignmentOptions align)
+        private static TextMeshProUGUI CreateTMP(string name, Transform parent, string text, float size, TMP_FontAsset font, Color color, TextAlignmentOptions align)
         {
             var go = CreateUIObject(name, parent);
             var tmp = go.AddComponent<TextMeshProUGUI>();
+            if (font != null) tmp.font = font;
             tmp.text = text;
             tmp.fontSize = size;
-            tmp.fontStyle = style;
             tmp.color = color;
             tmp.alignment = align;
             tmp.raycastTarget = false;
+            tmp.enableAutoSizing = false;
             tmp.textWrappingMode = TextWrappingModes.Normal;
             return tmp;
         }
 
-        private static UnityEngine.UI.Button CreateTacticalButton(string name, Transform parent, Sprite sprite, string label, float fontSize, Color bgColor, Color textColor)
+        private static Button CreateStoneButton(string name, Transform parent, Sprite sprite, string label, float fontSize, TMP_FontAsset font, Color bgColor, Color textColor)
         {
             var go = CreatePanel(name, parent, sprite, bgColor);
-            var img = go.GetComponent<UnityEngine.UI.Image>();
+            var img = go.GetComponent<Image>();
+            img.pixelsPerUnitMultiplier = 1.65f;
             img.raycastTarget = true;
-            var btn = go.AddComponent<UnityEngine.UI.Button>();
+            var btn = go.AddComponent<Button>();
             btn.targetGraphic = img;
             var cb = btn.colors;
             cb.normalColor = Color.white;
-            cb.highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1f);
-            cb.pressedColor = new Color(0.82f, 0.82f, 0.82f, 1f);
+            cb.highlightedColor = new Color(1.10f, 1.10f, 1.05f, 1f);
+            cb.pressedColor = new Color(0.80f, 0.80f, 0.80f, 1f);
             btn.colors = cb;
 
-            var tmp = CreateTMP("Label", go.transform, label, fontSize, FontStyles.Bold, textColor, TextAlignmentOptions.Center);
+            var tmp = CreateTMP("Nhan", go.transform, label, fontSize, font, textColor, TextAlignmentOptions.Center);
             StretchFull(tmp.rectTransform);
+            return btn;
+        }
+
+        private static Button CreateIconButton(string name, Transform parent, Sprite iconSprite)
+        {
+            var go = CreatePanel(name, parent, iconSprite, Color.white);
+            var img = go.GetComponent<Image>();
+            img.type = Image.Type.Simple;
+            img.preserveAspect = true;
+            img.raycastTarget = true;
+            var btn = go.AddComponent<Button>();
+            btn.targetGraphic = img;
+            var cb = btn.colors;
+            cb.normalColor = Color.white;
+            cb.highlightedColor = new Color(1.12f, 1.12f, 1.08f, 1f);
+            cb.pressedColor = new Color(0.80f, 0.80f, 0.80f, 1f);
+            btn.colors = cb;
             return btn;
         }
 

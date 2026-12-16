@@ -8,8 +8,8 @@ PhysicsMaterial:
   m_PrefabAsset: {fileID: 0}
   m_Name: PM_GrenadeBounce
   serializedVersion: 2
-  m_DynamicFriction: 0.55
-  m_StaticFriction: 0.55
-  m_Bounciness: 0.42
-  m_FrictionCombine: 0
+  m_DynamicFriction: 0.62
+  m_StaticFriction: 0.68
+  m_Bounciness: 0.34
+  m_FrictionCombine: 3
   m_BounceCombine: 0

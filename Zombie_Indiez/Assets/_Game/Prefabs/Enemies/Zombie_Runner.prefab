@@ -2718,8 +2718,9 @@ GameObject:
   - component: {fileID: 3799488947886128079}
   - component: {fileID: 1908071097539417736}
   - component: {fileID: 2315830486859150406}
-  - component: {fileID: 1571770973312728059}
-  m_Layer: 0
+  - component: {fileID: 7207411833456290074}
+  - component: {fileID: 9013789839003589260}
+  m_Layer: 9
   m_Name: Zombie_Runner
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2772,9 +2773,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9088273805599856857}
   serializedVersion: 5
-  m_Mass: 1.5
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 48
+  m_LinearDamping: 0.45
+  m_AngularDamping: 2.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -2814,7 +2815,7 @@ CapsuleCollider:
   m_Height: 2.05
   m_Direction: 1
   m_Center: {x: 0, y: 1.025, z: 0}
---- !u!114 &1571770973312728059
+--- !u!114 &7207411833456290074
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2823,14 +2824,33 @@ MonoBehaviour:
   m_GameObject: {fileID: 9088273805599856857}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3137667f23cd42548abc149d6bd5a178, type: 3}
+  m_Script: {fileID: 11500000, guid: 1f662fa963cf4fe4b826fee0c7f54dfe, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ZombieWar.ZombieAI
-  archetype: 1
-  maxHealth: 55
-  moveSpeed: 4.65
-  attackDamage: 12
-  attackRange: 1.75
-  attackCooldown: 1.15
-  scoreValue: 150
-  dissolveDuration: 1.15
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieWar.Views.ZombieView
+--- !u!114 &9013789839003589260
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9088273805599856857}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d071cb6a1b97ab147ae1992f667da14a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieWar.Controllers.ZombieController
+  model:
+    loaiZombie: 1
+    maxHp: 55
+    speed: 4.65
+    damage: 12
+    khoangCachTanCong: 1.75
+    thoiGianHoiTanCong: 1.15
+    scoreKhiHaGuc: 150
+    khoiLuong: 48
+    lucCanKhongKhi: 0.45
+    lucCanXoay: 2.5
+    heSoChiuLucNo: 1.15
+    thoiGianBiHatVang: 0.62
+    thoiGianTanBien: 1.15
+  view: {fileID: 0}

@@ -823,8 +823,9 @@ GameObject:
   - component: {fileID: 7050262728789489928}
   - component: {fileID: 3762189844973860837}
   - component: {fileID: 8841050693505972900}
-  - component: {fileID: 1177445322432785720}
-  m_Layer: 0
+  - component: {fileID: 4359443622873278361}
+  - component: {fileID: 2617083797823829948}
+  m_Layer: 8
   m_Name: Soldier_Player
   m_TagString: Player
   m_Icon: {fileID: 0}
@@ -867,10 +868,10 @@ CharacterController:
   m_Enabled: 1
   serializedVersion: 3
   m_Height: 1.85
-  m_Radius: 0.42
+  m_Radius: 0.4
   m_SlopeLimit: 50
   m_StepOffset: 0.45
-  m_SkinWidth: 0.08
+  m_SkinWidth: 0.04
   m_MinMoveDistance: 0.001
   m_Center: {x: 0, y: 0.925, z: 0}
 --- !u!114 &8841050693505972900
@@ -926,7 +927,7 @@ MonoBehaviour:
     DissipationDistance: 100
     PropagationSpeed: 343
   DefaultVelocity: {x: 0, y: -1, z: 0}
---- !u!114 &1177445322432785720
+--- !u!114 &4359443622873278361
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -935,28 +936,44 @@ MonoBehaviour:
   m_GameObject: {fileID: 974316121136110363}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5838b8de20538bf4b8bfe300594f7c1a, type: 3}
+  m_Script: {fileID: 11500000, guid: 2e9c433be05983545ad34bebce45caf0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ZombieWar.SoldierController
-  moveSpeed: 6.2
-  rotationSpeed: 14
-  gravity: -22
-  maxHealth: 100
-  invulnerabilityDuration: 0.4
-  weapons:
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieWar.Views.SoldierView
+  animator: {fileID: 5272663291163902916}
+  diemGanSung: {fileID: 3802604455085736647}
+  tocDoHoiGiat: 16
+  tocDoChuyenLayerBan: 8
+--- !u!114 &2617083797823829948
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 974316121136110363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7380f3415b71da4abeedfa754c8d45f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieWar.Controllers.SoldierController
+  model:
+    speed: 6.2
+    tocDoXoay: 14
+    trongLucRoi: -24
+    maxHp: 100
+    thoiGianBatTu: 0.45
+    thoiGianHoiBom: 5
+    tamNemBom: 8.5
+    doCaoQuyDaoBom: 3.2
+  danhSachSung:
   - {fileID: 11400000, guid: 38aca4be005cb4a489cf6954c620b44e, type: 2}
   - {fileID: 11400000, guid: 390429ad721d62f448650b6ecd2d86cd, type: 2}
-  weaponMount: {fileID: 3802604455085736647}
-  shootMask:
+  lopDanTrung:
     serializedVersion: 2
     m_Bits: 4294967295
-  bombPrefab: {fileID: 2449735247290239462, guid: 7ecdd6abec2ec9e40b79c7f15bcf447c, type: 3}
-  bombCooldown: 5
-  bombThrowDistance: 8.5
-  bombArcHeight: 3.2
+  prefabBom: {fileID: 2925096573366502866, guid: 7ecdd6abec2ec9e40b79c7f15bcf447c, type: 3}
   joystick: {fileID: 0}
   fireButton: {fileID: 0}
-  animator: {fileID: 5272663291163902916}
+  view: {fileID: 4359443622873278361}
 --- !u!1 &1003119676834057632
 GameObject:
   m_ObjectHideFlags: 0

@@ -9,23 +9,23 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 49fdca13425792d40a5c48bcfe461edd, type: 3}
+  m_Script: {fileID: 11500000, guid: 172b4fd1cc25e534d9dc8413acd30119, type: 3}
   m_Name: Weapon_M4Tactical
-  m_EditorClassIdentifier: Assembly-CSharp::ZombieWar.WeaponConfig
-  weaponName: M4-TACTICAL
-  shortCode: RIFLE
-  audioIndex: 0
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieWar.Models.WeaponConfig
+  tenVuKhi: M4-TACTICAL
+  maNgan: "S\xDANG TR\u01AF\u1EDCNG"
+  chiSoAmThanh: 0
   damage: 28
-  fireRate: 8.5
-  pelletsPerShot: 1
-  spreadAngle: 2.2
-  range: 34
-  knockbackForce: 3.2
-  recoilKickBack: 0.07
-  recoilPitchDegrees: 4.2
-  cameraShakeAmplitude: 0.13
-  muzzleScale: 0.9
-  tracerWidth: 0.055
-  explosiveRounds: 0
-  explosiveRadius: 0
+  tocDoBan: 8.5
+  soVienDanToa: 1
+  gocTanDan: 2.2
+  tamBan: 34
+  lucDayLui: 3.2
+  doGiatLui: 0.07
+  gocNangNong: 4.2
+  doRungCamera: 0.13
+  tiLeTiaLua: 0.9
+  doRongTiaDan: 0.055
+  coDanNoLan: 0
+  banKinhNoLan: 0
   modelPrefab: {fileID: 6751491415489474473, guid: 873a86fe64c67f0479bd279dc43ea110, type: 3}

@@ -426,8 +426,9 @@ GameObject:
   - component: {fileID: 7413820652586796516}
   - component: {fileID: 635583719244605671}
   - component: {fileID: 1004531212726972591}
-  - component: {fileID: 5496823776700064487}
-  m_Layer: 0
+  - component: {fileID: 7547281089022315349}
+  - component: {fileID: 3346389751694743252}
+  m_Layer: 9
   m_Name: Zombie_GiantBoss
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -460,7 +461,7 @@ NavMeshAgent:
   m_Enabled: 1
   m_AgentTypeID: 0
   m_Radius: 0.85
-  m_Speed: 2.7
+  m_Speed: 2.75
   m_Acceleration: 14
   avoidancePriority: 50
   m_AngularSpeed: 360
@@ -480,9 +481,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1466761927213500173}
   serializedVersion: 5
-  m_Mass: 5
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
+  m_Mass: 290
+  m_LinearDamping: 1.6
+  m_AngularDamping: 5.5
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -522,7 +523,7 @@ CapsuleCollider:
   m_Height: 4
   m_Direction: 1
   m_Center: {x: 0, y: 2, z: 0}
---- !u!114 &5496823776700064487
+--- !u!114 &7547281089022315349
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -531,17 +532,36 @@ MonoBehaviour:
   m_GameObject: {fileID: 1466761927213500173}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3137667f23cd42548abc149d6bd5a178, type: 3}
+  m_Script: {fileID: 11500000, guid: 1f662fa963cf4fe4b826fee0c7f54dfe, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ZombieWar.ZombieAI
-  archetype: 2
-  maxHealth: 560
-  moveSpeed: 2.7
-  attackDamage: 28
-  attackRange: 2.85
-  attackCooldown: 1.15
-  scoreValue: 1000
-  dissolveDuration: 1.15
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieWar.Views.ZombieView
+--- !u!114 &3346389751694743252
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1466761927213500173}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d071cb6a1b97ab147ae1992f667da14a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieWar.Controllers.ZombieController
+  model:
+    loaiZombie: 2
+    maxHp: 560
+    speed: 2.75
+    damage: 28
+    khoangCachTanCong: 2.85
+    thoiGianHoiTanCong: 1.15
+    scoreKhiHaGuc: 1000
+    khoiLuong: 290
+    lucCanKhongKhi: 1.6
+    lucCanXoay: 2.5
+    heSoChiuLucNo: 0.45
+    thoiGianBiHatVang: 0.62
+    thoiGianTanBien: 1.15
+  view: {fileID: 0}
 --- !u!1 &1649976961424705505
 GameObject:
   m_ObjectHideFlags: 0
