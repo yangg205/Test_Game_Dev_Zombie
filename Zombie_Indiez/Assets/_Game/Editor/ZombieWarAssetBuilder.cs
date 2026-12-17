@@ -22,8 +22,10 @@ namespace ZombieWar.EditorTools
         public const string StoneUiRoot = "Assets/_ExternalAssets/UI/Stone_UI";
         public const string TitleFontTtfPath = "Assets/_ExternalAssets/Fonts/Grenze_Gotisch/GrenzeGotisch-800.ttf";
         public const string BodyFontTtfPath = "Assets/_ExternalAssets/Fonts/Texturina/Texturina-700.ttf";
+        public const string BasicFontTtfPath = "Assets/TextMesh Pro/Fonts/LiberationSans.ttf";
         public const string TitleTmpFontPath = "Assets/_Game/UI/Fonts/Font_GrenzeGotisch_VN.asset";
         public const string BodyTmpFontPath = "Assets/_Game/UI/Fonts/Font_Texturina_VN.asset";
+        public const string BasicTmpFontPath = "Assets/_Game/UI/Fonts/Font_BasicUI_VN.asset";
 
         // Tập ký tự đầy đủ ASCII + toàn bộ nguyên âm có dấu tiếng Việt + ký hiệu HUD
         private const string FullVietnameseCharset =
@@ -50,6 +52,7 @@ namespace ZombieWar.EditorTools
             CreateAnimators();
             CreateVFXPrefabs();
             CreateWeaponsAndBomb();
+            CreateMedkitPrefab();
             CreateZombiePrefabs();
             CreatePlayerPrefab();
             AssetDatabase.SaveAssets();
@@ -71,6 +74,7 @@ namespace ZombieWar.EditorTools
                 "Assets/_Game/Prefabs/Player",
                 "Assets/_Game/Prefabs/Enemies",
                 "Assets/_Game/Prefabs/Weapons",
+                "Assets/_Game/Prefabs/Pickups",
                 "Assets/_Game/Prefabs/VFX",
                 "Assets/_Game/Scenes"
             };
@@ -111,11 +115,11 @@ namespace ZombieWar.EditorTools
                 }
             }
 
-            // 2. Hiệu chỉnh thông số PhysX trong ProjectSettings/DynamicsManager.asset
-            Physics.gravity = new Vector3(0f, -15.5f, 0f);
-            Physics.bounceThreshold = 1.2f;
-            Physics.defaultSolverIterations = 8;
-            Physics.defaultSolverVelocityIterations = 2;
+            // 2. Hiệu chỉnh thông số PhysX trong ProjectSettings/DynamicsManager.asset theo chuẩn thực tế Trái Đất
+            Physics.gravity = new Vector3(0f, -9.81f, 0f);
+            Physics.bounceThreshold = 2.0f;
+            Physics.defaultSolverIterations = 6;
+            Physics.defaultSolverVelocityIterations = 1;
 
             // Tách va chạm hợp lý: Bom ném ra không vướng chính người lính hoặc bom khác
             int playerLayer = LayerMask.NameToLayer("Player");
@@ -149,6 +153,8 @@ namespace ZombieWar.EditorTools
             WritePng("Assets/_Game/UI/Sprites/UI_Ring.png", CreateCircleTex(128, true), true, Vector4.zero);
             WritePng("Assets/_Game/UI/Sprites/UI_Vignette.png", CreateVignetteTex(256), true, Vector4.zero);
             WritePng("Assets/_Game/Materials/Textures/VFX_SoftGlow.png", CreateSoftGlowTex(128), false, Vector4.zero);
+            WritePng("Assets/_Game/Materials/Textures/VFX_BloodDrop.png", CreateBloodDropTex(64), false, Vector4.zero);
+            GenerateBasicTacticalUISprites();
             GenerateOrganicEnvironmentTextures();
 
             // Cắt sẵn các tấm khung đá & nút đá từ gói Stone UI (OtherUI_2-1K: 2000x1444) thành Sprite 9-slice sắc nét!
@@ -229,8 +235,9 @@ namespace ZombieWar.EditorTools
         /// </summary>
         private static void BuildVietnameseTMPFonts()
         {
-            BuildSingleVietnameseTMPFont(TitleFontTtfPath, TitleTmpFontPath, 68, 7, 1024, true);
-            BuildSingleVietnameseTMPFont(BodyFontTtfPath, BodyTmpFontPath, 64, 6, 1024, false);
+            BuildSingleVietnameseTMPFont(BasicFontTtfPath, BasicTmpFontPath, 64, 6, 1024, false, cleanBasicStyle: true);
+            BuildSingleVietnameseTMPFont(TitleFontTtfPath, TitleTmpFontPath, 68, 7, 1024, true, cleanBasicStyle: false);
+            BuildSingleVietnameseTMPFont(BodyFontTtfPath, BodyTmpFontPath, 64, 6, 1024, false, cleanBasicStyle: false);
         }
 
         private static void BuildSingleVietnameseTMPFont(
@@ -239,7 +246,8 @@ namespace ZombieWar.EditorTools
             int samplingPointSize,
             int padding,
             int atlasSize,
-            bool isDisplayTitle)
+            bool isDisplayTitle,
+            bool cleanBasicStyle = false)
         {
             // Đảm bảo TTF bật Include Font Data để TMP trích xuất glyph chuẩn
             var ttfImporter = AssetImporter.GetAtPath(ttfPath) as TrueTypeFontImporter;
@@ -300,17 +308,31 @@ namespace ZombieWar.EditorTools
             if (fontAsset.material != null)
             {
                 fontAsset.material.name = fontAsset.name + " Material";
-                // Thêm viền tối + đổ bóng mềm giúp chữ cổ nổi bật sắc nét trên khung đá Stone UI
-                fontAsset.material.EnableKeyword("OUTLINE_ON");
-                fontAsset.material.EnableKeyword("UNDERLAY_ON");
-                fontAsset.material.SetColor("_OutlineColor", new Color(0.06f, 0.05f, 0.04f, 0.96f));
-                fontAsset.material.SetFloat("_OutlineWidth", isDisplayTitle ? 0.22f : 0.14f);
-                fontAsset.material.SetFloat("_OutlineSoftness", 0.05f);
-                fontAsset.material.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0.78f));
-                fontAsset.material.SetFloat("_UnderlayOffsetX", 0.45f);
-                fontAsset.material.SetFloat("_UnderlayOffsetY", -0.65f);
-                fontAsset.material.SetFloat("_UnderlayDilate", 0.18f);
-                fontAsset.material.SetFloat("_UnderlaySoftness", 0.25f);
+                if (cleanBasicStyle)
+                {
+                    // Font Basic sắc nét: không viền dày rườm rà, chỉ đổ bóng cực nhẹ tăng độ đọc trên nền 3D
+                    fontAsset.material.DisableKeyword("OUTLINE_ON");
+                    fontAsset.material.EnableKeyword("UNDERLAY_ON");
+                    fontAsset.material.SetFloat("_OutlineWidth", 0f);
+                    fontAsset.material.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0.45f));
+                    fontAsset.material.SetFloat("_UnderlayOffsetX", 0.25f);
+                    fontAsset.material.SetFloat("_UnderlayOffsetY", -0.35f);
+                    fontAsset.material.SetFloat("_UnderlayDilate", 0.05f);
+                    fontAsset.material.SetFloat("_UnderlaySoftness", 0.22f);
+                }
+                else
+                {
+                    fontAsset.material.EnableKeyword("OUTLINE_ON");
+                    fontAsset.material.EnableKeyword("UNDERLAY_ON");
+                    fontAsset.material.SetColor("_OutlineColor", new Color(0.06f, 0.05f, 0.04f, 0.96f));
+                    fontAsset.material.SetFloat("_OutlineWidth", isDisplayTitle ? 0.22f : 0.14f);
+                    fontAsset.material.SetFloat("_OutlineSoftness", 0.05f);
+                    fontAsset.material.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0.78f));
+                    fontAsset.material.SetFloat("_UnderlayOffsetX", 0.45f);
+                    fontAsset.material.SetFloat("_UnderlayOffsetY", -0.65f);
+                    fontAsset.material.SetFloat("_UnderlayDilate", 0.18f);
+                    fontAsset.material.SetFloat("_UnderlaySoftness", 0.25f);
+                }
                 AssetDatabase.AddObjectToAsset(fontAsset.material, fontAsset);
             }
 
@@ -369,6 +391,7 @@ namespace ZombieWar.EditorTools
             return tex;
         }
 
+
         private static Texture2D CreateRoundedPanelTex(int size, int radius, int borderWidth)
         {
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
@@ -393,6 +416,7 @@ namespace ZombieWar.EditorTools
             tex.Apply();
             return tex;
         }
+
 
         private static Texture2D CreateCircleTex(int size, bool ringOnly)
         {
@@ -427,6 +451,7 @@ namespace ZombieWar.EditorTools
             return tex;
         }
 
+
         private static Texture2D CreateVignetteTex(int size)
         {
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
@@ -448,6 +473,7 @@ namespace ZombieWar.EditorTools
             return tex;
         }
 
+
         private static Texture2D CreateSoftGlowTex(int size)
         {
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
@@ -466,6 +492,321 @@ namespace ZombieWar.EditorTools
             tex.Apply();
             return tex;
         }
+
+        private static Texture2D CreateBloodDropTex(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var px = new Color[size * size];
+            float half = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (x + 0.5f - half) / half;
+                    float ny = (y + 0.5f - half) / half;
+                    float ang = Mathf.Atan2(ny, nx);
+                    float wobble = 1f + 0.16f * Mathf.Sin(ang * 3f + 0.6f) + 0.10f * Mathf.Cos(ang * 5f);
+                    float r = Mathf.Sqrt(nx * nx + ny * ny) / wobble;
+                    float a = Mathf.Clamp01((0.88f - r) * 5.2f);
+                    float coreShade = Mathf.Lerp(0.75f, 1.0f, Mathf.Clamp01(1f - r));
+                    px[y * size + x] = new Color(coreShade, coreShade, coreShade, a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        /// <summary>
+        /// Tạo bộ Sprite & Icon phong cách Basic Tactical sắc nét, phẳng, đồng bộ 100% (viền mảnh + icon tối giản).
+        /// </summary>
+        private static void GenerateBasicTacticalUISprites()
+        {
+            WritePng("Assets/_Game/UI/Sprites/UI_BasicPanel.png", CreateBasicPanelTex(64, 8, 2), true, new Vector4(14, 14, 14, 14));
+            WritePng("Assets/_Game/UI/Sprites/UI_BasicCircleBtn.png", CreateBasicCircleBtnTex(128, 3.5f), true, Vector4.zero);
+            WritePng("Assets/_Game/UI/Sprites/UI_BasicKnob.png", CreateBasicKnobTex(128), true, Vector4.zero);
+            WritePng("Assets/_Game/UI/Sprites/UI_JoystickTicks.png", CreateJoystickTicksTex(128), true, Vector4.zero);
+
+            WritePng("Assets/_Game/UI/Sprites/Icon_Crosshair.png", CreateIconCrosshairTex(128), true, Vector4.zero);
+            WritePng("Assets/_Game/UI/Sprites/Icon_Grenade.png", CreateIconGrenadeTex(128), true, Vector4.zero);
+            WritePng("Assets/_Game/UI/Sprites/Icon_Sprint.png", CreateIconSprintTex(128), true, Vector4.zero);
+            WritePng("Assets/_Game/UI/Sprites/Icon_Reload.png", CreateIconReloadTex(128), true, Vector4.zero);
+            WritePng("Assets/_Game/UI/Sprites/Icon_Gun.png", CreateIconGunTex(128), true, Vector4.zero);
+            WritePng("Assets/_Game/UI/Sprites/Icon_Pause.png", CreateIconPauseTex(128), true, Vector4.zero);
+            WritePng("Assets/_Game/UI/Sprites/Icon_Medkit.png", CreateIconMedkitTex(128), true, Vector4.zero);
+        }
+
+        private static Texture2D CreateBasicPanelTex(int size, int radius, int borderWidth)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var px = new Color[size * size];
+            float half = size * 0.5f;
+            float inner = half - radius;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = Mathf.Max(0f, Mathf.Abs(x + 0.5f - half) - inner);
+                    float dy = Mathf.Max(0f, Mathf.Abs(y + 0.5f - half) - inner);
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    float alpha = Mathf.Clamp01(radius - dist + 0.5f);
+                    float borderMask = Mathf.Clamp01((dist - (radius - borderWidth - 0.5f)) * 1.4f);
+                    float lum = Mathf.Lerp(0.86f, 1.0f, borderMask);
+                    px[y * size + x] = new Color(lum, lum, lum, alpha);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateBasicCircleBtnTex(int size, float borderPx)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var px = new Color[size * size];
+            float c = size * 0.5f;
+            float outerR = c - 2f;
+            float innerR = outerR - borderPx;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(c, c));
+                    float fillA = Mathf.Clamp01(outerR - d + 0.5f);
+                    float ringFactor = Mathf.Clamp01(d - innerR + 0.5f) * fillA;
+                    float lum = Mathf.Lerp(0.82f, 1.0f, ringFactor);
+                    px[y * size + x] = new Color(lum, lum, lum, fillA);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateBasicKnobTex(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var px = new Color[size * size];
+            float c = size * 0.5f;
+            float outerR = c - 3f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(c, c));
+                    float a = Mathf.Clamp01(outerR - d + 0.5f);
+                    float centerDot = Mathf.Clamp01((10f - d) * 0.8f);
+                    float rim = Mathf.Clamp01((d - (outerR - 6f)) * 0.6f);
+                    float lum = Mathf.Lerp(0.86f, 1.0f, Mathf.Max(centerDot, rim));
+                    px[y * size + x] = new Color(lum, lum, lum, a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateJoystickTicksTex(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var px = new Color[size * size];
+            float c = size * 0.5f;
+            float outerR = c - 3f;
+            float ringW = 3.2f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x + 0.5f - c;
+                    float dy = y + 0.5f - c;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float ring = Mathf.Clamp01(outerR - d + 0.5f) * Mathf.Clamp01(d - (outerR - ringW) + 0.5f);
+
+                    // 4 mũi tên định hướng nhỏ tối giản trên 4 cạnh
+                    float tick = 0f;
+                    float absX = Mathf.Abs(dx), absY = Mathf.Abs(dy);
+                    float distFromEdge = outerR - 14f;
+                    if (absY > distFromEdge - 6f && absY < distFromEdge + 5f && absX < (distFromEdge + 5f - absY) * 0.85f)
+                        tick = 0.72f;
+                    if (absX > distFromEdge - 6f && absX < distFromEdge + 5f && absY < (distFromEdge + 5f - absX) * 0.85f)
+                        tick = 0.72f;
+
+                    float a = Mathf.Clamp01(Mathf.Max(ring, tick));
+                    px[y * size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateIconCrosshairTex(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var px = new Color[size * size];
+            float c = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x + 0.5f - c;
+                    float dy = y + 0.5f - c;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float ring = Mathf.Clamp01(34f - d + 0.5f) * Mathf.Clamp01(d - 28.5f + 0.5f);
+                    float dot = Mathf.Clamp01(5.2f - d + 0.5f);
+                    bool hLine = Mathf.Abs(dy) < 3.0f && Mathf.Abs(dx) > 13f && Mathf.Abs(dx) < 46f;
+                    bool vLine = Mathf.Abs(dx) < 3.0f && Mathf.Abs(dy) > 13f && Mathf.Abs(dy) < 46f;
+                    float a = Mathf.Clamp01(Mathf.Max(ring, Mathf.Max(dot, (hLine || vLine) ? 1f : 0f)));
+                    px[y * size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateIconGrenadeTex(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var px = new Color[size * size];
+            float c = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (x + 0.5f - c) / 26f;
+                    float ny = (y + 0.5f - (c - 6f)) / 32f;
+                    float body = Mathf.Clamp01((1f - Mathf.Sqrt(nx * nx + ny * ny)) * 10f);
+                    if (Mathf.Abs(y - (c - 6f)) < 2.2f || Mathf.Abs(x - c) < 2.0f) body *= 0.25f;
+                    float dx = x + 0.5f - c;
+                    float dy = y + 0.5f - (c + 30f);
+                    bool cap = Mathf.Abs(dx) < 11f && Mathf.Abs(dy) < 6f;
+                    bool lever = dx > 8f && dx < 22f && dy > -14f && dy < 8f && Mathf.Abs((dx - 16f) - (dy * 0.3f)) < 3.5f;
+                    float pinD = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(c - 16f, c + 30f));
+                    float pin = Mathf.Clamp01(9f - pinD + 0.5f) * Mathf.Clamp01(pinD - 5.2f + 0.5f);
+                    float a = Mathf.Clamp01(Mathf.Max(body, Mathf.Max(pin, (cap || lever) ? 1f : 0f)));
+                    px[y * size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateIconSprintTex(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var px = new Color[size * size];
+            float c = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x + 0.5f - c;
+                    float dy = Mathf.Abs(y + 0.5f - c);
+                    float a = 0f;
+                    if (dy < 28f)
+                    {
+                        float x1 = 18f - dy * 0.72f;
+                        float x2 = -8f - dy * 0.72f;
+                        if (Mathf.Abs(dx - x1) < 5.5f || Mathf.Abs(dx - x2) < 5.5f)
+                            a = 1f;
+                    }
+                    px[y * size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateIconReloadTex(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var px = new Color[size * size];
+            float c = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x + 0.5f - c;
+                    float dy = y + 0.5f - c;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float ang = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg;
+                    float arc = 0f;
+                    if (ang < 38f || ang > 105f)
+                        arc = Mathf.Clamp01(40f - d + 0.5f) * Mathf.Clamp01(d - 27f + 0.5f);
+                    float ax = dx - 25f;
+                    float ay = dy - 22f;
+                    bool head = ax > -18f && ax < 8f && ay > -10f && ay < 16f && (ax + ay) > -8f && (ax - ay) > -18f;
+                    float a = Mathf.Clamp01(Mathf.Max(arc, head ? 1f : 0f));
+                    px[y * size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateIconGunTex(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var px = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    bool receiver = x >= 28 && x <= 84 && y >= 58 && y <= 76;
+                    bool barrel = x >= 82 && x <= 114 && y >= 64 && y <= 72;
+                    bool stock = x >= 12 && x <= 32 && y >= 50 && y <= 72;
+                    bool grip = x >= 40 && x <= 50 && y >= 38 && y <= 60;
+                    bool mag = x >= 60 && x <= 70 && y >= 36 && y <= 60 && Mathf.Abs((x - 65f) - (56f - y) * 0.25f) < 5.5f;
+                    bool optic = x >= 46 && x <= 68 && y >= 76 && y <= 84;
+                    float a = (receiver || barrel || stock || grip || mag || optic) ? 1f : 0f;
+                    px[y * size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateIconPauseTex(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var px = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    bool barL = x >= 38 && x <= 54 && y >= 32 && y <= 96;
+                    bool barR = x >= 74 && x <= 90 && y >= 32 && y <= 96;
+                    px[y * size + x] = new Color(1f, 1f, 1f, (barL || barR) ? 1f : 0f);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateIconMedkitTex(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var px = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    bool vBar = x >= 52 && x <= 76 && y >= 24 && y <= 104;
+                    bool hBar = x >= 24 && x <= 104 && y >= 52 && y <= 76;
+                    px[y * size + x] = new Color(1f, 1f, 1f, (vBar || hBar) ? 1f : 0f);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
 
         /// <summary>
         /// Tạo toàn bộ bộ Texture hữu cơ liền mạch (Albedo + Normal Map) cho địa hình Terrain đa lớp,
@@ -664,6 +1005,7 @@ namespace ZombieWar.EditorTools
             tex.Apply();
             return tex;
         }
+
 
         private static void BuildOrganicTexturePair(
             string albedoPath,
@@ -1052,6 +1394,26 @@ namespace ZombieWar.EditorTools
             var partAlpha = CreateOrLoadMat("Assets/_Game/Materials/Mat_ParticleAlpha.mat", urpParticle);
             ConfigureUrpParticleMat(partAlpha, softGlow, false);
 
+            Texture2D bloodDrop = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Materials/Textures/VFX_BloodDrop.png");
+            var bloodPartMat = CreateOrLoadMat("Assets/_Game/Materials/Mat_BloodParticle.mat", urpParticle);
+            ConfigureUrpParticleMat(bloodPartMat, bloodDrop != null ? bloodDrop : softGlow, false);
+
+            var medkitWhite = CreateOrLoadMat("Assets/_Game/Materials/Mat_MedkitWhite.mat", urpLit);
+            medkitWhite.SetColor("_BaseColor", ZombieWarPalette.MedkitWhite);
+            medkitWhite.SetFloat("_Smoothness", 0.42f);
+            EditorUtility.SetDirty(medkitWhite);
+
+            var medkitCross = CreateOrLoadMat("Assets/_Game/Materials/Mat_MedkitCross.mat", urpLit);
+            medkitCross.SetColor("_BaseColor", ZombieWarPalette.MedkitCrossRed);
+            medkitCross.EnableKeyword("_EMISSION");
+            medkitCross.SetColor("_EmissionColor", new Color(1.5f, 0.14f, 0.14f, 1f));
+            medkitCross.SetFloat("_Smoothness", 0.45f);
+            EditorUtility.SetDirty(medkitCross);
+
+            var medkitBeacon = CreateOrLoadMat("Assets/_Game/Materials/Mat_MedkitBeacon.mat", urpUnlit);
+            medkitBeacon.SetColor("_BaseColor", new Color(0.25f, 1.85f, 0.85f, 1f));
+            EditorUtility.SetDirty(medkitBeacon);
+
             var tracerMat = CreateOrLoadMat("Assets/_Game/Materials/Mat_BulletTracer.mat", urpParticle);
             ConfigureUrpParticleMat(tracerMat, softGlow, true);
 
@@ -1256,27 +1618,40 @@ namespace ZombieWar.EditorTools
 
             var soldierCtrl = AnimatorController.CreateAnimatorControllerAtPath(soldierCtrlPath);
             soldierCtrl.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            soldierCtrl.AddParameter("ShootBlend", AnimatorControllerParameterType.Float);
             soldierCtrl.AddParameter("MoveZ", AnimatorControllerParameterType.Float);
+            soldierCtrl.AddParameter("IsRunning", AnimatorControllerParameterType.Bool);
             soldierCtrl.AddParameter("IsShooting", AnimatorControllerParameterType.Bool);
             soldierCtrl.AddParameter("Fire", AnimatorControllerParameterType.Trigger);
 
+            // BlendTree chuẩn 4 giai đoạn: Đứng yên (0,0) -> Đi bộ (0.5,0) -> Chạy (1,0) -> Chạy bắn (1,1)
             var baseSm = soldierCtrl.layers[0].stateMachine;
             var locoState = soldierCtrl.CreateBlendTreeInController("LocomotionBlendTree", out BlendTree soldierTree, 0);
             soldierTree.blendType = BlendTreeType.FreeformCartesian2D;
-            soldierTree.blendParameter = "MoveZ";
-            soldierTree.blendParameterY = "Speed";
-            soldierTree.AddChild(idleClip != null ? idleClip : combatIdleClip, new Vector2(0f, 0f));
-            soldierTree.AddChild(walkClip != null ? walkClip : combatRunClip, new Vector2(0.45f, 0.45f));
-            soldierTree.AddChild(combatRunClip != null ? combatRunClip : runNClip, new Vector2(1f, 1f));
-            soldierTree.AddChild(runNClip != null ? runNClip : combatRunClip, new Vector2(0f, 1f));
-            soldierTree.AddChild(runSClip != null ? runSClip : runNClip, new Vector2(-1f, 1f));
+            soldierTree.blendParameter = "Speed";
+            soldierTree.blendParameterY = "ShootBlend";
+            soldierTree.AddChild(idleClip != null ? idleClip : combatIdleClip, new Vector2(0.0f, 0.0f));       // Đứng yên
+            soldierTree.AddChild(walkClip != null ? walkClip : combatRunClip, new Vector2(0.5f, 0.0f));        // Đi bộ
+            soldierTree.AddChild(runNClip != null ? runNClip : combatRunClip, new Vector2(1.0f, 0.0f));        // Chạy
+            soldierTree.AddChild(combatIdleClip != null ? combatIdleClip : idleClip, new Vector2(0.0f, 1.0f)); // Đứng bắn
+            var shootWalkClip = combatRunClip != null ? combatRunClip : walkClip;
+            var shootRunClip = combatRunClip != null ? combatRunClip : runNClip;
+            soldierTree.AddChild(shootWalkClip, new Vector2(0.5f, 1.0f));                                       // Đi bắn
+            soldierTree.AddChild(shootRunClip, new Vector2(1.0f, 1.0f));                                        // Chạy bắn
+            var treeChildren = soldierTree.children;
+            if (treeChildren.Length >= 6)
+            {
+                treeChildren[4].timeScale = 0.72f;
+                treeChildren[5].timeScale = 1.08f;
+                soldierTree.children = treeChildren;
+            }
             baseSm.defaultState = locoState;
 
             var upperLayer = new AnimatorControllerLayer
             {
                 name = "UpperBodyCombat",
                 avatarMask = mask,
-                defaultWeight = 1f,
+                defaultWeight = 0f,
                 blendingMode = AnimatorLayerBlendingMode.Override,
                 stateMachine = new AnimatorStateMachine { name = "UpperBodyCombat", hideFlags = HideFlags.HideInHierarchy }
             };
@@ -1443,17 +1818,65 @@ namespace ZombieWar.EditorTools
                 AddColorFade(ps, ZombieWarPalette.TracerGoldHDR, new Color(0.9f, 0.25f, 0.05f, 0f));
             });
 
+            var bloodMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_BloodParticle.mat");
+            if (bloodMat == null) bloodMat = alphaMat;
+
             SaveVfxPrefab("Assets/_Game/Prefabs/VFX/VFX_ZombieBlood.prefab", root =>
             {
-                var ps = ConfigureBasePS(root, 0.45f, 0.22f, 0.42f, 2.2f, 5.5f, 0.22f, 0.48f, ZombieWarPalette.BloodCrimson, alphaMat, 16);
-                var main = ps.main;
-                main.gravityModifier = 1.1f;
-                var shape = ps.shape;
-                shape.shapeType = ParticleSystemShapeType.Cone;
-                shape.angle = 38f;
-                shape.radius = 0.12f;
-                AddSizeFade(ps);
-                AddColorFade(ps, ZombieWarPalette.BloodCrimson, new Color(0.32f, 0.03f, 0.03f, 0f));
+                // Lớp 1: Tia máu phụt có hướng tự nhiên (StretchedBillboard vừa độ dài, không bị nhọn cứng)
+                Color arterialRed = new Color(0.84f, 0.05f, 0.08f, 0.96f);
+                Color darkBlood = new Color(0.28f, 0.01f, 0.02f, 0f);
+                var jet = ConfigureBasePS(root, 0.52f, 0.22f, 0.44f, 4.4f, 8.8f, 0.14f, 0.26f, arterialRed, bloodMat, 20);
+                var jetMain = jet.main;
+                jetMain.gravityModifier = 2.4f;
+                var jetShape = jet.shape;
+                jetShape.shapeType = ParticleSystemShapeType.Cone;
+                jetShape.angle = 30f;
+                jetShape.radius = 0.10f;
+                var jetRend = root.GetComponent<ParticleSystemRenderer>();
+                jetRend.renderMode = ParticleSystemRenderMode.Stretch;
+                jetRend.lengthScale = 1.35f;
+                jetRend.velocityScale = 0.14f;
+                AddSizeFade(jet);
+                AddColorFade(jet, arterialRed, darkBlood);
+
+                // Lớp 2: Sương máu bung ngay tại vết đạn giúp mỗi phát trúng nổi bật tức thì
+                var mistGo = new GameObject("BloodMist");
+                mistGo.transform.SetParent(root.transform, false);
+                var mist = ConfigureBasePS(mistGo, 0.46f, 0.22f, 0.42f, 1.0f, 2.8f, 0.42f, 0.80f, new Color(0.68f, 0.04f, 0.06f, 0.86f), alphaMat, 10);
+                var mistMain = mist.main;
+                mistMain.gravityModifier = 0.35f;
+                var mistShape = mist.shape;
+                mistShape.shapeType = ParticleSystemShapeType.Sphere;
+                mistShape.radius = 0.16f;
+                AddSizeGrowThenFade(mist);
+                AddColorFade(mist, new Color(0.72f, 0.05f, 0.07f, 0.85f), new Color(0.22f, 0.01f, 0.02f, 0f));
+
+                // Lớp 3: Giọt máu văng tỏa rơi xuống nền đất (hạt tròn tự nhiên)
+                var dropGo = new GameObject("BloodDroplets");
+                dropGo.transform.SetParent(root.transform, false);
+                var drops = ConfigureBasePS(dropGo, 0.65f, 0.30f, 0.56f, 2.4f, 6.2f, 0.12f, 0.25f, arterialRed, bloodMat, 18);
+                var dropMain = drops.main;
+                dropMain.gravityModifier = 2.9f;
+                var dropShape = drops.shape;
+                dropShape.shapeType = ParticleSystemShapeType.Hemisphere;
+                dropShape.radius = 0.18f;
+                AddSizeFade(drops);
+                AddColorFade(drops, new Color(0.82f, 0.05f, 0.07f, 0.96f), darkBlood);
+            });
+
+            SaveVfxPrefab("Assets/_Game/Prefabs/VFX/VFX_MedkitHeal.prefab", root =>
+            {
+                Color healBright = new Color(0.25f, 1.65f, 0.72f, 1f);
+                var sparks = ConfigureBasePS(root, 0.85f, 0.45f, 0.78f, 1.8f, 4.2f, 0.16f, 0.34f, healBright, addMat, 20);
+                var sMain = sparks.main;
+                sMain.gravityModifier = -0.55f;
+                var sShape = sparks.shape;
+                sShape.shapeType = ParticleSystemShapeType.Circle;
+                sShape.radius = 0.55f;
+                sShape.rotation = new Vector3(-90f, 0f, 0f);
+                AddSizeFade(sparks);
+                AddColorFade(sparks, healBright, new Color(0.15f, 0.85f, 0.45f, 0f));
             });
 
             SaveVfxPrefab("Assets/_Game/Prefabs/VFX/VFX_BombExplosion.prefab", root =>
@@ -1689,16 +2112,18 @@ namespace ZombieWar.EditorTools
             var sgPrefab = PrefabUtility.SaveAsPrefabAsset(sgGo, "Assets/_Game/Prefabs/Weapons/Weapon_JackHammer.prefab");
             Object.DestroyImmediate(sgGo);
 
-            // ScriptableObject cấu hình 2 súng (tên & trường tiếng Việt rõ ràng)
-            var arCfg = RecreateAsset<WeaponConfig>("Assets/_Game/Data/Weapon_M4Tactical.asset");
+            // Cập nhật ScriptableObject 2 súng TẠI CHỖ để luôn giữ nguyên modelPrefab mà người dùng đã tùy chọn!
+            var arCfg = LoadOrCreateAsset<WeaponConfig>("Assets/_Game/Data/Weapon_M4Tactical.asset");
             arCfg.tenVuKhi = "M4-TACTICAL";
-            arCfg.maNgan = "SÚNG TRƯỜNG";
+            arCfg.loaiSung = "SÚNG TRƯỜNG";
             arCfg.chiSoAmThanh = 0;
             arCfg.damage = 28f;
             arCfg.tocDoBan = 8.5f;
             arCfg.soVienDanToa = 1;
             arCfg.gocTanDan = 2.2f;
             arCfg.tamBan = 34f;
+            arCfg.dungLuongBangDan = 30;
+            arCfg.thoiGianNapDan = 1.50f;
             arCfg.lucDayLui = 3.2f;
             arCfg.doGiatLui = 0.07f;
             arCfg.gocNangNong = 4.2f;
@@ -1707,18 +2132,20 @@ namespace ZombieWar.EditorTools
             arCfg.doRongTiaDan = 0.055f;
             arCfg.coDanNoLan = false;
             arCfg.banKinhNoLan = 0f;
-            arCfg.modelPrefab = arPrefab;
+            if (arCfg.modelPrefab == null) arCfg.modelPrefab = arPrefab;
             EditorUtility.SetDirty(arCfg);
 
-            var sgCfg = RecreateAsset<WeaponConfig>("Assets/_Game/Data/Weapon_JackHammer.asset");
+            var sgCfg = LoadOrCreateAsset<WeaponConfig>("Assets/_Game/Data/Weapon_JackHammer.asset");
             sgCfg.tenVuKhi = "JACKHAMMER";
-            sgCfg.maNgan = "SHOTGUN NỔ";
+            sgCfg.loaiSung = "SHOTGUN";
             sgCfg.chiSoAmThanh = 1;
             sgCfg.damage = 24f;
             sgCfg.tocDoBan = 1.65f;
             sgCfg.soVienDanToa = 6;
             sgCfg.gocTanDan = 11.5f;
             sgCfg.tamBan = 24f;
+            sgCfg.dungLuongBangDan = 8;
+            sgCfg.thoiGianNapDan = 1.85f;
             sgCfg.lucDayLui = 8.2f;
             sgCfg.doGiatLui = 0.16f;
             sgCfg.gocNangNong = 11f;
@@ -1727,7 +2154,7 @@ namespace ZombieWar.EditorTools
             sgCfg.doRongTiaDan = 0.085f;
             sgCfg.coDanNoLan = true;
             sgCfg.banKinhNoLan = 2.6f;
-            sgCfg.modelPrefab = sgPrefab;
+            if (sgCfg.modelPrefab == null) sgCfg.modelPrefab = sgPrefab;
             EditorUtility.SetDirty(sgCfg);
 
             // Vật liệu vật lý thật cho Lựu đạn (nảy 1-2 nhịp đầm tay, có ma sát lăn)
@@ -1753,9 +2180,9 @@ namespace ZombieWar.EditorTools
             if (bombLayer >= 0) bombGo.layer = bombLayer;
 
             var rb = bombGo.AddComponent<Rigidbody>();
-            rb.mass = 1.2f;
-            rb.linearDamping = 0.18f;
-            rb.angularDamping = 0.48f;
+            rb.mass = 0.4f;
+            rb.linearDamping = 0.05f;
+            rb.angularDamping = 0.35f;
             rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
 
@@ -1795,6 +2222,53 @@ namespace ZombieWar.EditorTools
             go.transform.localRotation = rot ?? Quaternion.identity;
             go.transform.localScale = scale;
             go.GetComponent<Renderer>().sharedMaterial = mat;
+        }
+
+        private static void CreateMedkitPrefab()
+        {
+            var whiteMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_MedkitWhite.mat");
+            var crossMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_MedkitCross.mat");
+            var metalMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_GunMetal.mat");
+            var beaconMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_MedkitBeacon.mat");
+
+            var root = new GameObject("Pickup_Medkit");
+            var col = root.AddComponent<SphereCollider>();
+            col.isTrigger = true;
+            col.radius = 1.35f;
+            col.center = new Vector3(0f, 0.2f, 0f);
+
+            // Thân hộp cấp cứu trắng sạch + tay cầm & chốt đen
+            AddPart(root, "CaseBody", PrimitiveType.Cube, Vector3.zero, new Vector3(0.76f, 0.44f, 0.56f), whiteMat);
+            AddPart(root, "LidTrim", PrimitiveType.Cube, new Vector3(0f, 0.14f, 0f), new Vector3(0.79f, 0.05f, 0.59f), metalMat);
+            AddPart(root, "HandleTop", PrimitiveType.Cube, new Vector3(0f, 0.30f, 0f), new Vector3(0.28f, 0.055f, 0.07f), metalMat);
+            AddPart(root, "HandleLeft", PrimitiveType.Cube, new Vector3(-0.12f, 0.25f, 0f), new Vector3(0.05f, 0.09f, 0.07f), metalMat);
+            AddPart(root, "HandleRight", PrimitiveType.Cube, new Vector3(0.12f, 0.25f, 0f), new Vector3(0.05f, 0.09f, 0.07f), metalMat);
+
+            // Chữ thập đỏ nổi trên mặt trên và 2 mặt trước/sau để nhìn rõ ở mọi góc camera
+            AddPart(root, "CrossTopH", PrimitiveType.Cube, new Vector3(0f, 0.23f, 0f), new Vector3(0.30f, 0.025f, 0.10f), crossMat);
+            AddPart(root, "CrossTopV", PrimitiveType.Cube, new Vector3(0f, 0.23f, 0f), new Vector3(0.10f, 0.025f, 0.30f), crossMat);
+            AddPart(root, "CrossFrontH", PrimitiveType.Cube, new Vector3(0f, -0.02f, 0.29f), new Vector3(0.28f, 0.085f, 0.025f), crossMat);
+            AddPart(root, "CrossFrontV", PrimitiveType.Cube, new Vector3(0f, -0.02f, 0.29f), new Vector3(0.085f, 0.26f, 0.025f), crossMat);
+            AddPart(root, "CrossBackH", PrimitiveType.Cube, new Vector3(0f, -0.02f, -0.29f), new Vector3(0.28f, 0.085f, 0.025f), crossMat);
+            AddPart(root, "CrossBackV", PrimitiveType.Cube, new Vector3(0f, -0.02f, -0.29f), new Vector3(0.085f, 0.26f, 0.025f), crossMat);
+
+            // Vòng sáng xanh mỏng dưới đáy giúp nhận biết hộp cấp cứu ngay lập tức trên nền đất hoàng hôn
+            AddPart(root, "HealHalo", PrimitiveType.Cylinder, new Vector3(0f, -0.32f, 0f), new Vector3(0.95f, 0.015f, 0.95f), beaconMat);
+
+            root.AddComponent<MedkitPickup>();
+
+            PrefabUtility.SaveAsPrefabAsset(root, "Assets/_Game/Prefabs/Pickups/Pickup_Medkit.prefab");
+            Object.DestroyImmediate(root);
+        }
+
+        private static T LoadOrCreateAsset<T>(string path) where T : ScriptableObject
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (existing != null)
+                return existing;
+            var a = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(a, path);
+            return a;
         }
 
         private static T RecreateAsset<T>(string path) where T : ScriptableObject
@@ -1929,14 +2403,14 @@ namespace ZombieWar.EditorTools
                 {
                     anim.runtimeAnimatorController = ctrl;
                     anim.applyRootMotion = false;
-                    anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                    anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
                 }
 
                 foreach (var r in visual.GetComponentsInChildren<Renderer>(true))
                 {
                     r.sharedMaterials = matMapper(r);
                     if (r is SkinnedMeshRenderer smr)
-                        smr.updateWhenOffscreen = true;
+                        smr.updateWhenOffscreen = false;
                 }
             }
 
@@ -2000,8 +2474,34 @@ namespace ZombieWar.EditorTools
             mountGo.transform.localPosition = new Vector3(0.24f, 1.24f, 0.44f);
             mountGo.transform.localRotation = Quaternion.identity;
 
+            Transform backHolster = null;
+            Transform handSocket = null;
+            if (charAnim != null && charAnim.isHuman)
+            {
+                Transform spine = charAnim.GetBoneTransform(HumanBodyBones.UpperChest);
+                if (spine == null) spine = charAnim.GetBoneTransform(HumanBodyBones.Chest);
+                if (spine != null)
+                {
+                    var holsterGo = new GameObject("WeaponBackHolster");
+                    holsterGo.transform.SetParent(spine, false);
+                    holsterGo.transform.localPosition = SoldierView.BackHolsterLocalPos;
+                    holsterGo.transform.localRotation = SoldierView.BackHolsterLocalRot;
+                    backHolster = holsterGo.transform;
+                }
+
+                Transform handR = charAnim.GetBoneTransform(HumanBodyBones.RightHand);
+                if (handR != null)
+                {
+                    var handGo = new GameObject("WeaponHandSocket");
+                    handGo.transform.SetParent(handR, false);
+                    handGo.transform.localPosition = SoldierView.HandSocketLocalPos;
+                    handGo.transform.localRotation = Quaternion.Euler(SoldierView.HandSocketLocalEuler);
+                    handSocket = handGo.transform;
+                }
+            }
+
             var viewComp = root.AddComponent<SoldierView>();
-            viewComp.CauHinhView(mountGo.transform, charAnim);
+            viewComp.CauHinhView(mountGo.transform, charAnim, backHolster, handSocket);
 
             var ctrlComp = root.AddComponent<SoldierController>();
             ctrlComp.CauHinhRuntime(null, null, new[] { arCfg, sgCfg }, bombPrefab, viewComp);

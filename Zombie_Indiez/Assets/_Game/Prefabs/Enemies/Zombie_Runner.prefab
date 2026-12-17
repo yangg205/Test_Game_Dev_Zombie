@@ -1204,7 +1204,7 @@ SkinnedMeshRenderer:
   m_MaskInteraction: 0
   serializedVersion: 2
   m_Quality: 0
-  m_UpdateWhenOffscreen: 1
+  m_UpdateWhenOffscreen: 0
   m_SkinnedMotionVectors: 1
   m_Mesh: {fileID: 4300000, guid: e2c1c24aec0aaa94eb4cb7a2aae271a0, type: 3}
   m_Bones:
@@ -1487,7 +1487,7 @@ SkinnedMeshRenderer:
   m_MaskInteraction: 0
   serializedVersion: 2
   m_Quality: 0
-  m_UpdateWhenOffscreen: 1
+  m_UpdateWhenOffscreen: 0
   m_SkinnedMotionVectors: 1
   m_Mesh: {fileID: 4300006, guid: e2c1c24aec0aaa94eb4cb7a2aae271a0, type: 3}
   m_Bones:
@@ -2146,7 +2146,7 @@ Animator:
   m_Enabled: 1
   m_Avatar: {fileID: 9000000, guid: e2c1c24aec0aaa94eb4cb7a2aae271a0, type: 3}
   m_Controller: {fileID: 9100000, guid: e4c5657fffa971741a70b233c6c34901, type: 2}
-  m_CullingMode: 0
+  m_CullingMode: 1
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
   m_LinearVelocityBlending: 0
@@ -2851,6 +2851,6 @@ MonoBehaviour:
     lucCanKhongKhi: 0.45
     lucCanXoay: 2.5
     heSoChiuLucNo: 1.15
-    thoiGianBiHatVang: 0.62
+    thoiGianBiHatVang: 0.85
     thoiGianTanBien: 1.15
   view: {fileID: 0}

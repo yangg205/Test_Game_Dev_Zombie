@@ -14,8 +14,8 @@ namespace ZombieWar.Controllers
     public class BombController : MonoBehaviour
     {
         [Header("Thông số vụ nổ & Vật lý")]
-        [Tooltip("Thời gian cháy kíp trước khi phát nổ (giây)")]
-        [SerializeField] private float thoiGianChoNo = 1.15f;
+        [Tooltip("Thời gian cháy kíp trước khi phát nổ (giây — khớp quỹ đạo rơi thực tế g = 9.81 m/s²)")]
+        [SerializeField] private float thoiGianChoNo = 2.0f;
 
         [Tooltip("Bán kính sát thương & hất văng của vụ nổ (mét)")]
         [SerializeField] private float banKinhNo = 6.8f;
@@ -26,11 +26,11 @@ namespace ZombieWar.Controllers
         [Tooltip("Sát thương tối thiểu ở rìa vòng nổ")]
         [SerializeField] private float damageRiaNo = 95f;
 
-        [Tooltip("Xung lực nổ (N·s) tác động lên khối lượng thật của zombie (68kg / 48kg / 290kg)")]
-        [SerializeField] private float lucHatVang = 860f;
+        [Tooltip("Xung lực nổ (N·s) tác động lên khối lượng thật của zombie (68kg / 48kg / 290kg) dưới g = 9.81")]
+        [SerializeField] private float lucHatVang = 560f;
 
         [Tooltip("Hệ số đẩy hướng lên trời giúp zombie bay vòng cung tự nhiên")]
-        [SerializeField] private float lucNangBom = 1.75f;
+        [SerializeField] private float lucNangBom = 1.1f;
 
         [Tooltip("Độ rung camera khi bom phát nổ")]
         [SerializeField] private float doRungCameraNo = 0.88f;
@@ -42,12 +42,16 @@ namespace ZombieWar.Controllers
         private float _thoiDiemNem;
         private bool _daNo;
 
+        private static readonly Collider[] BufferNo = new Collider[48];
+        private static readonly HashSet<ZombieController> ZombieDaTinhBuffer = new HashSet<ZombieController>();
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         private void Awake()
         {
             _rb = GetComponent<Rigidbody>();
+            if (_rb != null)
+                _rb.interpolation = RigidbodyInterpolation.Interpolate;
             _nguonRung = GetComponent<CinemachineImpulseSource>();
             _mpb = new MaterialPropertyBlock();
 
@@ -106,13 +110,13 @@ namespace ZombieWar.Controllers
             _daNo = true;
 
             Vector3 tamNo = transform.position;
-            Collider[] danhSachTrung = Physics.OverlapSphere(tamNo, banKinhNo, ~0, QueryTriggerInteraction.Ignore);
-            var zombieDaTinh = new HashSet<ZombieController>();
+            int soTrung = Physics.OverlapSphereNonAlloc(tamNo, banKinhNo, BufferNo, ~0, QueryTriggerInteraction.Ignore);
+            ZombieDaTinhBuffer.Clear();
 
-            for (int i = 0; i < danhSachTrung.Length; i++)
+            for (int i = 0; i < soTrung; i++)
             {
-                var zombie = danhSachTrung[i].GetComponentInParent<ZombieController>();
-                if (zombie == null || zombie.IsDead || !zombieDaTinh.Add(zombie))
+                var zombie = BufferNo[i].GetComponentInParent<ZombieController>();
+                if (zombie == null || zombie.IsDead || !ZombieDaTinhBuffer.Add(zombie))
                     continue;
 
                 float khoangCach = Vector3.Distance(tamNo, zombie.transform.position);
@@ -123,10 +127,10 @@ namespace ZombieWar.Controllers
             }
 
             // Đẩy cả các vật thể vật lý động xung quanh nếu có
-            for (int i = 0; i < danhSachTrung.Length; i++)
+            for (int i = 0; i < soTrung; i++)
             {
-                if (danhSachTrung[i].GetComponentInParent<ZombieController>() != null) continue;
-                var rbVatThe = danhSachTrung[i].attachedRigidbody;
+                if (BufferNo[i].GetComponentInParent<ZombieController>() != null) continue;
+                var rbVatThe = BufferNo[i].attachedRigidbody;
                 if (rbVatThe != null && !rbVatThe.isKinematic)
                 {
                     rbVatThe.WakeUp();

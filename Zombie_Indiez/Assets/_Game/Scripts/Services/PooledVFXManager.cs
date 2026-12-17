@@ -16,10 +16,12 @@ namespace ZombieWar.Services
         [SerializeField] private ParticleSystem prefabTiaLuaSung;
         [Tooltip("Hiệu ứng tia lửa khi đạn găm vào tường/đất")]
         [SerializeField] private ParticleSystem prefabDanTrungVatCan;
-        [Tooltip("Hiệu ứng tia máu khi zombie hoặc người lính trúng đòn")]
+        [Tooltip("Hiệu ứng tia máu phụt khi zombie trúng đạn")]
         [SerializeField] private ParticleSystem prefabMauZombie;
         [Tooltip("Hiệu ứng vụ nổ lớn của quả bom")]
         [SerializeField] private ParticleSystem prefabVuNoBom;
+        [Tooltip("Hiệu ứng hồi máu khi nhặt hộp cấp cứu")]
+        [SerializeField] private ParticleSystem prefabHoiMau;
         [Tooltip("Vật liệu dùng cho tia đường đạn bay (Bullet Tracer)")]
         [SerializeField] private Material vatLieuTiaDan;
 
@@ -27,6 +29,7 @@ namespace ZombieWar.Services
         private ObjectPool<ParticleSystem> _poolVaCham;
         private ObjectPool<ParticleSystem> _poolMau;
         private ObjectPool<ParticleSystem> _poolNoBom;
+        private ObjectPool<ParticleSystem> _poolHoiMau;
         private ObjectPool<LineRenderer> _poolTiaDan;
 
         public int TongSoHatTrongPool { get; private set; }
@@ -53,21 +56,24 @@ namespace ZombieWar.Services
             ParticleSystem vaCham,
             ParticleSystem mau,
             ParticleSystem noBom,
-            Material vatLieuTia)
+            Material vatLieuTia,
+            ParticleSystem hoiMau = null)
         {
             prefabTiaLuaSung = tiaLua;
             prefabDanTrungVatCan = vaCham;
             prefabMauZombie = mau;
             prefabVuNoBom = noBom;
             vatLieuTiaDan = vatLieuTia;
+            prefabHoiMau = hoiMau;
         }
 
         private void KhoiTaoCacPool()
         {
             _poolTiaLua = TaoPoolHat(prefabTiaLuaSung, 8, 24);
             _poolVaCham = TaoPoolHat(prefabDanTrungVatCan, 12, 32);
-            _poolMau    = TaoPoolHat(prefabMauZombie, 12, 32);
+            _poolMau    = TaoPoolHat(prefabMauZombie, 16, 40);
             _poolNoBom  = TaoPoolHat(prefabVuNoBom, 3, 8);
+            _poolHoiMau = TaoPoolHat(prefabHoiMau, 4, 10);
 
             _poolTiaDan = new ObjectPool<LineRenderer>(
                 createFunc: () =>
@@ -132,10 +138,15 @@ namespace ZombieWar.Services
             LayTuPool(_poolVaCham, viTri, rot, 1f, 0.55f);
         }
 
-        public void HienThiMauZombie(Vector3 viTri, Vector3 phapTuyen)
+        public void HienThiMauZombie(Vector3 viTri, Vector3 huongPhut, float tiLe = 1f)
         {
-            Quaternion rot = phapTuyen.sqrMagnitude > 0.001f ? Quaternion.LookRotation(phapTuyen) : Quaternion.identity;
-            LayTuPool(_poolMau, viTri, rot, 1f, 0.65f);
+            Quaternion rot = huongPhut.sqrMagnitude > 0.001f ? Quaternion.LookRotation(huongPhut.normalized) : Quaternion.identity;
+            LayTuPool(_poolMau, viTri, rot, Mathf.Max(0.4f, tiLe), 0.75f);
+        }
+
+        public void HienThiHoiMau(Vector3 viTri)
+        {
+            LayTuPool(_poolHoiMau, viTri, Quaternion.identity, 1f, 0.95f);
         }
 
         public void HienThiVuNoBom(Vector3 viTri, float tiLe = 1f)

@@ -56,8 +56,7 @@ namespace ZombieWar.EditorTools
         private const string MusicCombatMain       = "Assets/Free Game Music Collection/Action Music/Free Action Track 1 (Loop).wav";
         private const string MusicBossIntense      = "Assets/LogLog Games/Epic Combat Music Pack - Free/3. Time For a Revenge - 157bpm - LOOP 33s.wav";
 
-        private static TMP_FontAsset _titleFont;
-        private static TMP_FontAsset _bodyFont;
+        private static TMP_FontAsset _uiFont;
 
         [MenuItem("ZombieWar/Dựng Lại Toàn Bộ Asset & 2 Màn Chơi (MVC)")]
         public static void RebuildAll()
@@ -68,9 +67,9 @@ namespace ZombieWar.EditorTools
 
         public static void BuildBothScenes()
         {
-            _titleFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(ZombieWarAssetBuilder.TitleTmpFontPath);
-            _bodyFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(ZombieWarAssetBuilder.BodyTmpFontPath);
-            if (_bodyFont == null) _bodyFont = _titleFont;
+            _uiFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(ZombieWarAssetBuilder.BasicTmpFontPath);
+            if (_uiFont == null)
+                _uiFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(ZombieWarAssetBuilder.BodyTmpFontPath);
 
             BuildLevel1();
             BuildLevel2();
@@ -112,14 +111,23 @@ namespace ZombieWar.EditorTools
                 SnapOnTerrain(terrain,-19.5f, -19.0f)    // Tây Nam
             };
 
+            Vector3[] medkitSpawns =
+            {
+                SnapOnTerrain(terrain,  5.5f,  4.2f, 0.42f),
+                SnapOnTerrain(terrain, -7.2f, -5.0f, 0.42f),
+                SnapOnTerrain(terrain, -4.6f,  4.4f, 0.42f),
+                SnapOnTerrain(terrain,  6.2f, -4.8f, 0.42f)
+            };
+
             Vector3 playerPos = SnapOnTerrain(terrain, -1.2f, -0.5f, 0.08f);
 
             BuildCoreMVCAndCombat(
                 levelIndex: 1,
-                levelName: "MÀN 1: TIỀN ĐỒN BỊ ĐỘT KÍCH",
+                levelName: "MÀN 1 • TIỀN ĐỒN QUÂN SỰ",
                 nextLevelScene: "Level2_HillFortress",
                 playerSpawnPos: playerPos,
                 spawnCoords: spawns,
+                medkitCoords: medkitSpawns,
                 enableGiantBoss: false,
                 menuCamRadius: 15.8f,
                 menuCamHeight: 8.8f);
@@ -154,14 +162,23 @@ namespace ZombieWar.EditorTools
                 SnapOnTerrain(terrain,-21.5f, -20.5f)    // Tây Nam
             };
 
+            Vector3[] medkitSpawns =
+            {
+                new Vector3( 4.5f, 2.95f,  4.0f),
+                new Vector3(-4.8f, 2.95f, -3.5f),
+                SnapOnTerrain(terrain,  13.5f,  0.5f, 0.42f),
+                SnapOnTerrain(terrain, -13.5f, -0.5f, 0.42f)
+            };
+
             Vector3 playerPos = new Vector3(0.5f, 2.68f, 0.2f);
 
             BuildCoreMVCAndCombat(
                 levelIndex: 2,
-                levelName: "MÀN 2: PHÁO ĐÀI ĐỒI CỔ + BOSS",
+                levelName: "MÀN 2 • PHÁO ĐÀI ĐỒI CỔ",
                 nextLevelScene: "",
                 playerSpawnPos: playerPos,
                 spawnCoords: spawns,
+                medkitCoords: medkitSpawns,
                 enableGiantBoss: true,
                 menuCamRadius: 18.0f,
                 menuCamHeight: 10.6f);
@@ -350,8 +367,9 @@ namespace ZombieWar.EditorTools
             if (groundLayer >= 0) terrainGo.layer = groundLayer;
 
             var terrain = terrainGo.GetComponent<Terrain>();
-            terrain.heightmapPixelError = 5f;
-            terrain.basemapDistance = 200f;
+            terrain.heightmapPixelError = 14f;
+            terrain.basemapDistance = 90f;
+            terrain.drawTreesAndFoliage = false;
             terrain.shadowCastingMode = ShadowCastingMode.On;
             terrain.drawInstanced = true;
 
@@ -1089,6 +1107,7 @@ namespace ZombieWar.EditorTools
             string nextLevelScene,
             Vector3 playerSpawnPos,
             Vector3[] spawnCoords,
+            Vector3[] medkitCoords,
             bool enableGiantBoss,
             float menuCamRadius,
             float menuCamHeight)
@@ -1135,7 +1154,8 @@ namespace ZombieWar.EditorTools
                 AssetDatabase.LoadAssetAtPath<ParticleSystem>("Assets/_Game/Prefabs/VFX/VFX_BulletImpact.prefab"),
                 AssetDatabase.LoadAssetAtPath<ParticleSystem>("Assets/_Game/Prefabs/VFX/VFX_ZombieBlood.prefab"),
                 AssetDatabase.LoadAssetAtPath<ParticleSystem>("Assets/_Game/Prefabs/VFX/VFX_BombExplosion.prefab"),
-                AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_BulletTracer.mat"));
+                AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Materials/Mat_BulletTracer.mat"),
+                AssetDatabase.LoadAssetAtPath<ParticleSystem>("Assets/_Game/Prefabs/VFX/VFX_MedkitHeal.prefab"));
 
             // 2. Nhân vật Người Lính (SoldierController + SoldierView)
             var playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Player/Soldier_Player.prefab");
@@ -1206,13 +1226,30 @@ namespace ZombieWar.EditorTools
                 pts,
                 enableGiantBoss);
 
+            // 4b. MedkitSpawnerController (Hộp cấp cứu hồi HP đặt trên bản đồ & rơi từ zombie)
+            var medkitSpawnerGo = new GameObject("MedkitSpawner");
+            var medkitSpawner = medkitSpawnerGo.AddComponent<MedkitSpawnerController>();
+            var medkitPts = new Transform[medkitCoords != null ? medkitCoords.Length : 0];
+            for (int i = 0; i < medkitPts.Length; i++)
+            {
+                var pt = new GameObject($"DiemHopCapCuu_{i + 1}");
+                pt.transform.SetParent(medkitSpawnerGo.transform, false);
+                pt.transform.position = medkitCoords[i];
+                medkitPts[i] = pt.transform;
+            }
+            medkitSpawner.CauHinh(
+                AssetDatabase.LoadAssetAtPath<MedkitPickup>("Assets/_Game/Prefabs/Pickups/Pickup_Medkit.prefab"),
+                medkitPts,
+                banDau: 2,
+                toiDa: 4);
+
             // 5. EventSystem chuẩn New Input System
             var esGo = new GameObject("EventSystem");
             esGo.AddComponent<EventSystem>();
-            esGo.AddComponent<InputSystemUIInputModule>();
+            ObjectFactory.AddComponent<InputSystemUIInputModule>(esGo);
 
-            // 6. Giao diện Stone UI + Font cổ tiếng Việt (có thêm nút Bật/Tắt Nhạc Nền)
-            var hudView = BuildStoneVietnameseHUD(soldier, levelName, levelIndex);
+            // 6. Giao diện Basic Tactical tối giản đồng bộ 1 font chữ, 1 phong cách & hiển thị đạn/thể lực
+            var hudView = BuildBasicTacticalHUD(soldier, levelName, levelIndex);
 
             // 7. Nối toàn bộ dây MVC vào GameManager
             gameManager.GanLienKetScene(hudView, soldier, spawner, menuOrbit);
@@ -1229,28 +1266,26 @@ namespace ZombieWar.EditorTools
             return list.ToArray();
         }
 
-        // ==================== GIAO DIỆN STONE UI + FONT CỔ TIẾNG VIỆT ====================
+        // ==================== GIAO DIỆN BASIC TACTICAL TỐI GIẢN ĐỒNG BỘ 100% ====================
 
-        private static GameHUDView BuildStoneVietnameseHUD(SoldierController soldier, string levelName, int levelIndex)
+        private static GameHUDView BuildBasicTacticalHUD(SoldierController soldier, string levelName, int levelIndex)
         {
             var rectSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_Rect.png");
-            var roundedSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_RoundedPanel.png");
-            var circleSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_Circle.png");
+            var panelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_BasicPanel.png");
+            var circleBtnSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_BasicCircleBtn.png");
+            var knobSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_BasicKnob.png");
+            var joyTicksSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_JoystickTicks.png");
             var ringSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_Ring.png");
+            var circleSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_Circle.png");
             var vignetteSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_Vignette.png");
 
-            var stoneFrameMoss = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/StoneFrame_Moss.png");
-            var stoneFrameRed = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/StoneFrame_Red.png");
-            var stoneFrameGrey = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/StoneFrame_Grey.png");
-            var stoneBarMoss = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/StoneBar_Moss.png");
-            var stoneBarAmber = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/StoneBar_Amber.png");
-            var stoneBarTeal = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/StoneBar_Teal.png");
-            var stoneBarRed = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/StoneBar_Red.png");
-            var stoneSlabGrey = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/StoneSlab_Grey.png");
-
-            var iconPause = AssetDatabase.LoadAssetAtPath<Sprite>(ZombieWarAssetBuilder.StoneUiRoot + "/Buttons_512x512/Moss_Green/button_moss_green4.png");
-            var iconAudio = AssetDatabase.LoadAssetAtPath<Sprite>(ZombieWarAssetBuilder.StoneUiRoot + "/Buttons_512x512/Moss_Green/button_moss_green30.png");
-            var iconPlay = AssetDatabase.LoadAssetAtPath<Sprite>(ZombieWarAssetBuilder.StoneUiRoot + "/Buttons_512x512/Moss_Green/button_moss_green1.png");
+            var iconCrosshair = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Crosshair.png");
+            var iconGrenade = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Grenade.png");
+            var iconSprint = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Sprint.png");
+            var iconReload = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Reload.png");
+            var iconGun = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Gun.png");
+            var iconPause = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Pause.png");
+            var iconMedkit = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Medkit.png");
 
             var canvasGo = new GameObject("HUD_Canvas");
             var canvas = canvasGo.AddComponent<Canvas>();
@@ -1266,9 +1301,10 @@ namespace ZombieWar.EditorTools
             canvasGo.AddComponent<GraphicRaycaster>();
             var hudView = canvasGo.AddComponent<GameHUDView>();
 
+            // Viền phản hồi trúng đòn / hồi máu (toàn màn hình, không chặn chạm)
             var dmgGo = CreateUIObject("VienDoBiThuong", canvasGo.transform);
             StretchFull(dmgGo.GetComponent<RectTransform>());
-            var dmgImg = dmgGo.AddComponent<Image>();
+            var dmgImg = dmgGo.AddComponent<UnityEngine.UI.Image>();
             dmgImg.sprite = vignetteSprite;
             dmgImg.color = new Color(ZombieWarPalette.DamageVignette.r, ZombieWarPalette.DamageVignette.g, ZombieWarPalette.DamageVignette.b, 0f);
             dmgImg.raycastTarget = false;
@@ -1281,234 +1317,366 @@ namespace ZombieWar.EditorTools
             var playLayer = CreateUIObject("LopHudKhiChoi", safeGo.transform);
             StretchFull(playLayer.GetComponent<RectTransform>());
 
-            var hpCard = CreateStoneCard("KhungMau", playLayer.transform, roundedSprite, stoneFrameGrey, new Color(0.08f, 0.09f, 0.11f, 0.86f), Color.white, 2.8f, 12f);
-            AnchorCorner(hpCard.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -24f), new Vector2(504f, 132f));
+            // 1. Góc Trên-Trái: Khung Máu + Thể lực chạy + Tên màn chơi
+            var hpCard = CreateBasicCard("KhungTrangThai", playLayer.transform, panelSprite, ZombieWarPalette.PanelBg);
+            AnchorCorner(hpCard.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -24f), new Vector2(368f, 94f));
 
-            var lvLabel = CreateTMP("TenManChoi", hpCard.transform, levelName, 18f, _bodyFont, ZombieWarPalette.AccentAmber, TextAlignmentOptions.Left);
-            AnchorCorner(lvLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(32f, -26f), new Vector2(440f, 26f));
+            var lvLabel = CreateTMP("TenManChoi", hpCard.transform, levelName, 14f, FontStyles.Normal, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Left);
+            AnchorCorner(lvLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -12f), new Vector2(218f, 20f));
 
-            var hpBarBg = CreatePanel("NenThanhMau", hpCard.transform, rectSprite, new Color(0.06f, 0.07f, 0.08f, 0.94f));
-            AnchorCorner(hpBarBg.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(32f, 28f), new Vector2(440f, 36f));
+            var hpTxt = CreateTMP("ChuMau", hpCard.transform, "HP 100 / 100", 16f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Right);
+            AnchorCorner(hpTxt.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-16f, -11f), new Vector2(126f, 22f));
+
+            // Biểu tượng chữ thập y tế nhỏ + Thanh HP phẳng gọn
+            if (iconMedkit != null)
+            {
+                var hpIconGo = CreateUIObject("IconHp", hpCard.transform);
+                AnchorCorner(hpIconGo.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -42f), new Vector2(18f, 18f));
+                var hpIconImg = hpIconGo.AddComponent<UnityEngine.UI.Image>();
+                hpIconImg.sprite = iconMedkit;
+                hpIconImg.color = ZombieWarPalette.HealthGreen;
+                hpIconImg.raycastTarget = false;
+            }
+
+            var hpBarBg = CreatePanel("NenThanhMau", hpCard.transform, rectSprite, new Color(1f, 1f, 1f, 0.12f));
+            AnchorCorner(hpBarBg.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(42f, -44f), new Vector2(310f, 14f));
 
             var hpFillGo = CreateUIObject("ThanhMauFill", hpBarBg.transform);
             StretchFull(hpFillGo.GetComponent<RectTransform>());
-            var hpFillImg = hpFillGo.AddComponent<Image>();
+            var hpFillImg = hpFillGo.AddComponent<UnityEngine.UI.Image>();
             hpFillImg.sprite = rectSprite;
-            hpFillImg.type = Image.Type.Filled;
-            hpFillImg.fillMethod = Image.FillMethod.Horizontal;
+            hpFillImg.type = UnityEngine.UI.Image.Type.Filled;
+            hpFillImg.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
             hpFillImg.fillAmount = 1f;
             hpFillImg.color = ZombieWarPalette.HealthGreen;
             hpFillImg.raycastTarget = false;
 
-            var hpTxt = CreateTMP("ChuMau", hpBarBg.transform, "HP  100 / 100", 22f, _bodyFont, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
-            StretchFull(hpTxt.rectTransform);
+            // Thanh Thể lực chạy (mảnh gọn ngay dưới thanh HP)
+            var staLabel = CreateTMP("NhanTheLuc", hpCard.transform, "CHẠY", 11f, FontStyles.Bold, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Left);
+            AnchorCorner(staLabel.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 12f), new Vector2(42f, 16f));
 
-            var timerCard = CreateStoneCard("KhungDongHo", playLayer.transform, roundedSprite, stoneFrameMoss, new Color(0.08f, 0.09f, 0.11f, 0.88f), Color.white, 2.8f, 12f);
-            AnchorCorner(timerCard.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(316f, 134f));
+            var staBarBg = CreatePanel("NenThanhTheLuc", hpCard.transform, rectSprite, new Color(1f, 1f, 1f, 0.10f));
+            AnchorCorner(staBarBg.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(62f, 17f), new Vector2(290f, 7f));
 
-            var timerTxt = CreateTMP("ChuDongHo", timerCard.transform, "03:00", 44f, _titleFont, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
-            AnchorCorner(timerTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(260f, 54f));
+            var staFillGo = CreateUIObject("ThanhTheLucFill", staBarBg.transform);
+            StretchFull(staFillGo.GetComponent<RectTransform>());
+            var staFillImg = staFillGo.AddComponent<UnityEngine.UI.Image>();
+            staFillImg.sprite = rectSprite;
+            staFillImg.type = UnityEngine.UI.Image.Type.Filled;
+            staFillImg.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
+            staFillImg.fillAmount = 1f;
+            staFillImg.color = ZombieWarPalette.StaminaFill;
+            staFillImg.raycastTarget = false;
 
-            var waveTxt = CreateTMP("ChuDotZombie", timerCard.transform, "ĐỢT 1/6", 19f, _bodyFont, ZombieWarPalette.AccentAmber, TextAlignmentOptions.Center);
-            AnchorCorner(waveTxt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 28f), new Vector2(260f, 28f));
+            // 2. Góc Trên-Giữa: Đồng hồ sinh tồn + Đợt Zombie
+            var timerCard = CreateBasicCard("KhungDongHo", playLayer.transform, panelSprite, ZombieWarPalette.PanelBg);
+            AnchorCorner(timerCard.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(216f, 80f));
 
-            var scoreCard = CreateStoneCard("KhungDiem", playLayer.transform, roundedSprite, stoneFrameGrey, new Color(0.08f, 0.09f, 0.11f, 0.86f), Color.white, 3.2f, 6f);
-            AnchorCorner(scoreCard.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-124f, -24f), new Vector2(330f, 84f));
+            var timerTxt = CreateTMP("ChuDongHo", timerCard.transform, "03:00", 34f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
+            AnchorCorner(timerTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(196f, 40f));
 
-            var killsTxt = CreateTMP("ChuHaGuc", scoreCard.transform, "HẠ GỤC: 0  •  0", 22f, _bodyFont, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
+            var waveTxt = CreateTMP("ChuDotZombie", timerCard.transform, "ĐỢT 1 / 6", 14f, FontStyles.Bold, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Center);
+            AnchorCorner(waveTxt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(196f, 20f));
+
+            // 3. Góc Trên-Phải: Hạ gục / Điểm + Nút Tạm dừng (cùng chiều cao 56px, thẳng hàng mép trên)
+            var scoreCard = CreateBasicCard("KhungDiem", playLayer.transform, panelSprite, ZombieWarPalette.PanelBg);
+            AnchorCorner(scoreCard.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-96f, -24f), new Vector2(248f, 56f));
+
+            var killsTxt = CreateTMP("ChuHaGuc", scoreCard.transform, "HẠ GỤC 0  |  0", 18f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
             StretchFull(killsTxt.rectTransform);
 
-            var pauseBtn = CreateIconButton("NutTamDung", playLayer.transform, iconPause != null ? iconPause : stoneSlabGrey);
-            AnchorCorner(pauseBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-28f, -24f), new Vector2(84f, 84f));
+            var pauseBtn = CreateBasicIconButton("NutTamDung", playLayer.transform, panelSprite, iconPause, ZombieWarPalette.PanelBg, ZombieWarPalette.TextPrimary, 26f);
+            AnchorCorner(pauseBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-28f, -24f), new Vector2(56f, 56f));
 
-            var bannerGo = CreatePanel("ThongBaoDot", playLayer.transform, stoneBarRed != null ? stoneBarRed : roundedSprite, Color.white);
+            // Thông báo đợt / nhặt hộp cấp cứu (dạng thanh basic tinh gọn)
+            var bannerGo = CreateBasicCard("ThongBaoDot", playLayer.transform, panelSprite, new Color(0.08f, 0.09f, 0.11f, 0.92f));
             var bannerRect = bannerGo.GetComponent<RectTransform>();
-            AnchorCorner(bannerRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -158f), new Vector2(680f, 76f));
-            var bannerTxt = CreateTMP("ChuThongBao", bannerGo.transform, "SINH TỒN 03:00!", 30f, _titleFont, ZombieWarPalette.AccentAmber, TextAlignmentOptions.Center);
+            AnchorCorner(bannerRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -116f), new Vector2(520f, 46f));
+            var bannerTxt = CreateTMP("ChuThongBao", bannerGo.transform, "SINH TỒN 03:00", 18f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
             StretchFull(bannerTxt.rectTransform);
 
+            // 4. Góc Dưới-Trái: VirtualJoystick đồng bộ cùng phong cách Dark Basic + 4 mũi tên định hướng
             var joyBaseGo = CreateUIObject("VirtualJoystick", playLayer.transform);
             var joyBaseRect = joyBaseGo.GetComponent<RectTransform>();
-            AnchorCorner(joyBaseRect, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(72f, 68f), new Vector2(240f, 240f));
-            var joyRingImg = joyBaseGo.AddComponent<Image>();
-            joyRingImg.sprite = ringSprite;
-            joyRingImg.color = ZombieWarPalette.JoystickRing;
-            joyRingImg.raycastTarget = true;
+            AnchorCorner(joyBaseRect, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(44f, 44f), new Vector2(212f, 212f));
+            var joyBgImg = joyBaseGo.AddComponent<UnityEngine.UI.Image>();
+            joyBgImg.sprite = circleBtnSprite;
+            joyBgImg.color = ZombieWarPalette.JoystickRing;
+            joyBgImg.raycastTarget = true;
+
+            var joyTicksGo = CreateUIObject("MuiTenJoystick", joyBaseGo.transform);
+            StretchFull(joyTicksGo.GetComponent<RectTransform>());
+            var joyTicksImg = joyTicksGo.AddComponent<UnityEngine.UI.Image>();
+            joyTicksImg.sprite = joyTicksSprite != null ? joyTicksSprite : ringSprite;
+            joyTicksImg.color = ZombieWarPalette.ControlBorder;
+            joyTicksImg.raycastTarget = false;
 
             var joyKnobGo = CreateUIObject("NumJoystick", joyBaseGo.transform);
             var joyKnobRect = joyKnobGo.GetComponent<RectTransform>();
             joyKnobRect.anchorMin = new Vector2(0.5f, 0.5f);
             joyKnobRect.anchorMax = new Vector2(0.5f, 0.5f);
             joyKnobRect.pivot = new Vector2(0.5f, 0.5f);
-            joyKnobRect.sizeDelta = new Vector2(96f, 96f);
+            joyKnobRect.sizeDelta = new Vector2(82f, 82f);
             joyKnobRect.anchoredPosition = Vector2.zero;
-            var knobImg = joyKnobGo.AddComponent<Image>();
-            knobImg.sprite = circleSprite;
+            var knobImg = joyKnobGo.AddComponent<UnityEngine.UI.Image>();
+            knobImg.sprite = knobSprite != null ? knobSprite : circleSprite;
             knobImg.color = ZombieWarPalette.JoystickKnob;
             knobImg.raycastTarget = false;
 
             var joyComp = joyBaseGo.AddComponent<VirtualJoystick>();
-            joyComp.CauHinh(joyBaseRect, joyKnobRect, 80f);
+            joyComp.CauHinh(joyBaseRect, joyKnobRect, 72f);
 
+            // 5. Góc Dưới-Phải: Khung Vũ Khí & Đạn + Nút Nạp Đạn (tách 2 cột trái/phải rõ ràng, không chạm chữ)
+            var weaponCardGo = CreateBasicCard("NutDoiSung", playLayer.transform, panelSprite, ZombieWarPalette.PanelBg);
+            AnchorCorner(weaponCardGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-112f, 228f), new Vector2(332f, 90f));
+            var weaponCardImg = weaponCardGo.GetComponent<UnityEngine.UI.Image>();
+            weaponCardImg.raycastTarget = true;
+            var switchBtn = weaponCardGo.AddComponent<UnityEngine.UI.Button>();
+            switchBtn.targetGraphic = weaponCardImg;
+            ApplyBasicButtonColors(switchBtn);
+
+            if (iconGun != null)
+            {
+                var gIconGo = CreateUIObject("IconSung", weaponCardGo.transform);
+                AnchorCorner(gIconGo.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(14f, -15f), new Vector2(30f, 22f));
+                var gIconImg = gIconGo.AddComponent<UnityEngine.UI.Image>();
+                gIconImg.sprite = iconGun;
+                gIconImg.preserveAspect = true;
+                gIconImg.color = ZombieWarPalette.TextSecondary;
+                gIconImg.raycastTarget = false;
+            }
+
+            var gunNameTxt = CreateTMP("TenSung", weaponCardGo.transform, "M4-TACTICAL", 16f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Left);
+            gunNameTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            AnchorCorner(gunNameTxt.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(50f, -14f), new Vector2(148f, 24f));
+
+            var gunCodeTxt = CreateTMP("MaSung", weaponCardGo.transform, "1/2  •  SÚNG TRƯỜNG", 12f, FontStyles.Normal, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Left);
+            gunCodeTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            AnchorCorner(gunCodeTxt.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(14f, -45f), new Vector2(180f, 18f));
+
+            var ammoTxt = CreateTMP("ChuDan", weaponCardGo.transform, "30 / 30", 25f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Right);
+            ammoTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            AnchorCorner(ammoTxt.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-14f, 6f), new Vector2(124f, 34f));
+
+            // Thanh tiến độ băng đạn / nạp đạn sát đáy khung súng
+            var ammoBarBg = CreatePanel("NenThanhDan", weaponCardGo.transform, rectSprite, new Color(1f, 1f, 1f, 0.12f));
+            AnchorCorner(ammoBarBg.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 11f), new Vector2(304f, 5f));
+            var ammoFillGo = CreateUIObject("ThanhNapDanFill", ammoBarBg.transform);
+            StretchFull(ammoFillGo.GetComponent<RectTransform>());
+            var ammoFillImg = ammoFillGo.AddComponent<UnityEngine.UI.Image>();
+            ammoFillImg.sprite = rectSprite;
+            ammoFillImg.type = UnityEngine.UI.Image.Type.Filled;
+            ammoFillImg.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
+            ammoFillImg.fillAmount = 1f;
+            ammoFillImg.color = ZombieWarPalette.TextPrimary;
+            ammoFillImg.raycastTarget = false;
+
+            // Nút Nạp đạn đồng bộ ngay cạnh phải khung súng
+            var reloadGo = CreateBasicCard("NutNapDan", playLayer.transform, panelSprite, ZombieWarPalette.PanelBg);
+            AnchorCorner(reloadGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-36f, 228f), new Vector2(68f, 90f));
+            var reloadImg = reloadGo.GetComponent<UnityEngine.UI.Image>();
+            reloadImg.raycastTarget = true;
+            var reloadBtn = reloadGo.AddComponent<UnityEngine.UI.Button>();
+            reloadBtn.targetGraphic = reloadImg;
+            ApplyBasicButtonColors(reloadBtn);
+
+            if (iconReload != null)
+            {
+                var rIconGo = CreateUIObject("IconNapDan", reloadGo.transform);
+                AnchorCorner(rIconGo.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -15f), new Vector2(34f, 34f));
+                var rIconImg = rIconGo.AddComponent<UnityEngine.UI.Image>();
+                rIconImg.sprite = iconReload;
+                rIconImg.color = ZombieWarPalette.TextPrimary;
+                rIconImg.raycastTarget = false;
+            }
+            var reloadLbl = CreateTMP("ChuNapDan", reloadGo.transform, "NẠP", 13f, FontStyles.Bold, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Center);
+            AnchorCorner(reloadLbl.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(60f, 20f));
+
+            // 6. Cụm 3 nút hành động đồng bộ tuyệt đối (BẮN • BOM • CHẠY)
+            // 6a. Nút BẮN (lớn nhất, góc dưới phải)
             var fireGo = CreateUIObject("NutBan", playLayer.transform);
-            AnchorCorner(fireGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-60f, 64f), new Vector2(204f, 204f));
-            var fireImg = fireGo.AddComponent<Image>();
-            fireImg.sprite = circleSprite;
-            fireImg.color = new Color(0.84f, 0.22f, 0.14f, 0.92f);
+            AnchorCorner(fireGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-36f, 42f), new Vector2(164f, 164f));
+            var fireImg = fireGo.AddComponent<UnityEngine.UI.Image>();
+            fireImg.sprite = circleBtnSprite;
+            fireImg.color = ZombieWarPalette.FireAccentBg;
             fireImg.raycastTarget = true;
-            var fireOutline = CreateUIObject("VienNutBan", fireGo.transform);
-            StretchFull(fireOutline.GetComponent<RectTransform>());
-            var fireRingImg = fireOutline.AddComponent<Image>();
-            fireRingImg.sprite = ringSprite;
-            fireRingImg.color = ZombieWarPalette.AccentAmber;
-            fireRingImg.raycastTarget = false;
-            var fireLabel = CreateTMP("ChuNutBan", fireGo.transform, "BẮN", 46f, _titleFont, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
-            StretchFull(fireLabel.rectTransform);
-            var holdFire = fireGo.AddComponent<HoldButton>();
 
+            var fireRingGo = CreateUIObject("VienNutBan", fireGo.transform);
+            StretchFull(fireRingGo.GetComponent<RectTransform>());
+            var fireRingImg = fireRingGo.AddComponent<UnityEngine.UI.Image>();
+            fireRingImg.sprite = ringSprite;
+            fireRingImg.color = ZombieWarPalette.FireAccentRing;
+            fireRingImg.raycastTarget = false;
+
+            if (iconCrosshair != null)
+            {
+                var cIconGo = CreateUIObject("IconTamBan", fireGo.transform);
+                AnchorCorner(cIconGo.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 14f), new Vector2(60f, 60f));
+                var cIconImg = cIconGo.AddComponent<UnityEngine.UI.Image>();
+                cIconImg.sprite = iconCrosshair;
+                cIconImg.color = ZombieWarPalette.TextPrimary;
+                cIconImg.raycastTarget = false;
+            }
+            var fireLabel = CreateTMP("ChuNutBan", fireGo.transform, "BẮN", 18f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
+            AnchorCorner(fireLabel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 22f), new Vector2(120f, 26f));
+
+            var holdFire = fireGo.AddComponent<HoldButton>();
+            holdFire.CauHinhMau(fireImg, ZombieWarPalette.FireAccentBg, new Color(0.75f, 0.18f, 0.18f, 0.94f));
+
+            // 6b. Nút NÉM BOM (đồng bộ vòng tròn tối giản + icon lựu đạn + vòng hồi chiêu)
             var bombGo = CreateUIObject("NutNemBom", playLayer.transform);
-            AnchorCorner(bombGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-292f, 72f), new Vector2(146f, 146f));
-            var bombImg = bombGo.AddComponent<Image>();
-            bombImg.sprite = circleSprite;
-            bombImg.color = new Color(0.86f, 0.50f, 0.08f, 0.94f);
-            var bombBtn = bombGo.AddComponent<Button>();
+            AnchorCorner(bombGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-218f, 44f), new Vector2(108f, 108f));
+            var bombImg = bombGo.AddComponent<UnityEngine.UI.Image>();
+            bombImg.sprite = circleBtnSprite;
+            bombImg.color = ZombieWarPalette.ControlFill;
+            bombImg.raycastTarget = true;
+            var bombBtn = bombGo.AddComponent<UnityEngine.UI.Button>();
             bombBtn.targetGraphic = bombImg;
+            ApplyBasicButtonColors(bombBtn);
+
+            var bombRingGo = CreateUIObject("VienNutBom", bombGo.transform);
+            StretchFull(bombRingGo.GetComponent<RectTransform>());
+            var bombRingImg = bombRingGo.AddComponent<UnityEngine.UI.Image>();
+            bombRingImg.sprite = ringSprite;
+            bombRingImg.color = ZombieWarPalette.ControlBorder;
+            bombRingImg.raycastTarget = false;
 
             var bombCdGo = CreateUIObject("VongHoiBom", bombGo.transform);
             StretchFull(bombCdGo.GetComponent<RectTransform>());
-            var bombCdImg = bombCdGo.AddComponent<Image>();
+            var bombCdImg = bombCdGo.AddComponent<UnityEngine.UI.Image>();
             bombCdImg.sprite = circleSprite;
-            bombCdImg.type = Image.Type.Filled;
-            bombCdImg.fillMethod = Image.FillMethod.Radial360;
+            bombCdImg.type = UnityEngine.UI.Image.Type.Filled;
+            bombCdImg.fillMethod = UnityEngine.UI.Image.FillMethod.Radial360;
             bombCdImg.fillAmount = 0f;
-            bombCdImg.color = new Color(0.05f, 0.07f, 0.10f, 0.78f);
+            bombCdImg.color = new Color(0.04f, 0.05f, 0.07f, 0.78f);
             bombCdImg.raycastTarget = false;
 
-            var bombTitle = CreateTMP("ChuBom", bombGo.transform, "BOM", 32f, _titleFont, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
-            AnchorCorner(bombTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 16f), new Vector2(130f, 38f));
+            if (iconGrenade != null)
+            {
+                var bIconGo = CreateUIObject("IconBom", bombGo.transform);
+                AnchorCorner(bIconGo.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(40f, 40f));
+                var bIconImg = bIconGo.AddComponent<UnityEngine.UI.Image>();
+                bIconImg.sprite = iconGrenade;
+                bIconImg.color = ZombieWarPalette.TextPrimary;
+                bIconImg.raycastTarget = false;
+            }
+            var bombCdTxt = CreateTMP("TrangThaiBom", bombGo.transform, "BOM", 14f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
+            AnchorCorner(bombCdTxt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(92f, 22f));
 
-            var bombCdTxt = CreateTMP("TrangThaiBom", bombGo.transform, "SẴN SÀNG", 16f, _bodyFont, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
-            AnchorCorner(bombCdTxt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -22f), new Vector2(132f, 28f));
+            // 6c. Nút CHẠY NHANH (HoldButton đồng bộ 100% cùng kiểu dáng & font với BOM và BẮN)
+            var sprintGo = CreateUIObject("NutChay", playLayer.transform);
+            AnchorCorner(sprintGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-344f, 44f), new Vector2(104f, 104f));
+            var sprintImg = sprintGo.AddComponent<UnityEngine.UI.Image>();
+            sprintImg.sprite = circleBtnSprite;
+            sprintImg.color = ZombieWarPalette.ControlFill;
+            sprintImg.raycastTarget = true;
 
-            var switchGo = CreatePanel("NutDoiSung", playLayer.transform, stoneBarTeal != null ? stoneBarTeal : roundedSprite, Color.white);
-            AnchorCorner(switchGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-60f, 292f), new Vector2(340f, 100f));
-            switchGo.GetComponent<Image>().raycastTarget = true;
-            var switchBtn = switchGo.AddComponent<Button>();
-            switchBtn.targetGraphic = switchGo.GetComponent<Image>();
+            var sprintRingGo = CreateUIObject("VienNutChay", sprintGo.transform);
+            StretchFull(sprintRingGo.GetComponent<RectTransform>());
+            var sprintRingImg = sprintRingGo.AddComponent<UnityEngine.UI.Image>();
+            sprintRingImg.sprite = ringSprite;
+            sprintRingImg.color = ZombieWarPalette.ControlBorder;
+            sprintRingImg.raycastTarget = false;
 
-            var gunCodeTxt = CreateTMP("MaSung", switchGo.transform, "[1/2] SÚNG TRƯỜNG • ĐỔI", 17f, _bodyFont, ZombieWarPalette.AccentAmber, TextAlignmentOptions.Center);
-            AnchorCorner(gunCodeTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(310f, 24f));
+            if (iconSprint != null)
+            {
+                var sIconGo = CreateUIObject("IconChay", sprintGo.transform);
+                AnchorCorner(sIconGo.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(38f, 38f));
+                var sIconImg = sIconGo.AddComponent<UnityEngine.UI.Image>();
+                sIconImg.sprite = iconSprint;
+                sIconImg.color = ZombieWarPalette.TextPrimary;
+                sIconImg.raycastTarget = false;
+            }
+            var sprintLbl = CreateTMP("ChuChay", sprintGo.transform, "CHẠY", 14f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
+            AnchorCorner(sprintLbl.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(88f, 22f));
 
-            var gunNameTxt = CreateTMP("TenSung", switchGo.transform, "M4-TACTICAL", 32f, _titleFont, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
-            AnchorCorner(gunNameTxt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(300f, 44f));
+            var holdSprint = sprintGo.AddComponent<HoldButton>();
+            holdSprint.CauHinhMau(sprintImg, ZombieWarPalette.ControlFill, new Color(0.24f, 0.28f, 0.34f, 0.92f));
 
-            // ==================== MENU CHÍNH SINH ĐỘNG (STONE UI + CHỮ CỔ 13+) ====================
-            var startPanel = CreateOverlayBackdrop("PanelMenuChinh", safeGo.transform, 0.32f);
-
-            var startCard = CreateStoneCard("KhungMenuChinh", startPanel.transform, roundedSprite, stoneFrameMoss, new Color(0.07f, 0.08f, 0.10f, 0.86f), Color.white, 1.35f, 30f);
-            AnchorCorner(startCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -6f), new Vector2(900f, 624f));
+            // ==================== MENU CHÍNH BASIC SẠCH GỌN ====================
+            var startPanel = CreateOverlayBackdrop("PanelMenuChinh", safeGo.transform, 0.42f);
+            var startCard = CreateBasicCard("KhungMenuChinh", startPanel.transform, panelSprite, new Color(0.08f, 0.09f, 0.11f, 0.92f));
+            AnchorCorner(startCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(720f, 490f));
 
             var titleWrap = CreateUIObject("TieuDeMenu", startCard.transform);
             var titleWrapRect = titleWrap.GetComponent<RectTransform>();
-            AnchorCorner(titleWrapRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(780f, 126f));
+            AnchorCorner(titleWrapRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(640f, 92f));
 
-            var titleTxt = CreateTMP("ChuTieuDeChinh", titleWrap.transform, "ĐẠI CHIẾN ZOMBIE", 70f, _titleFont, ZombieWarPalette.AccentAmber, TextAlignmentOptions.Center);
-            AnchorCorner(titleTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(760f, 88f));
+            var titleTxt = CreateTMP("ChuTieuDeChinh", titleWrap.transform, "ZOMBIE SURVIVAL", 46f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
+            AnchorCorner(titleTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(640f, 56f));
 
-            var tagTxt = CreateTMP("PhuDeMenu", titleWrap.transform, "—  SINH TỒN 3 PHÚT  •  PHÁO ĐÀI HOÀNG HÔN  —", 19f, _bodyFont, ZombieWarPalette.AccentCyan, TextAlignmentOptions.Center);
-            AnchorCorner(tagTxt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 2f), new Vector2(740f, 30f));
+            var tagTxt = CreateTMP("PhuDeMenu", titleWrap.transform, $"SINH TỒN 3 PHÚT  •  {levelName}", 16f, FontStyles.Normal, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Center);
+            AnchorCorner(tagTxt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(640f, 24f));
 
-            var briefBg = CreatePanel("KhungHuongDan", startCard.transform, roundedSprite, new Color(0.05f, 0.06f, 0.08f, 0.74f));
-            AnchorCorner(briefBg.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -220f), new Vector2(760f, 88f));
+            var briefBg = CreatePanel("KhungHuongDan", startCard.transform, panelSprite, new Color(0.03f, 0.04f, 0.05f, 0.64f));
+            AnchorCorner(briefBg.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -142f), new Vector2(640f, 70f));
             var subTxt = CreateTMP("MoTaNhiemVu", briefBg.transform,
-                $"Đang chọn: {levelName}\nDi chuyển: Joystick / WASD  •  Bắn: BẮN / Space  •  Đổi súng: [Q]  •  Bom: [E]",
-                18f, _bodyFont, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
+                "Di chuyển: Joystick / WASD  •  Chạy: Shift / CHẠY  •  Bắn: Space / BẮN\nĐổi súng: [Q]  •  Nạp đạn: [R]  •  Bom: [E]  •  Nhặt hộp cấp cứu để hồi HP",
+                15f, FontStyles.Normal, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Center);
             StretchFull(subTxt.rectTransform);
 
-            var startPlayBtn = CreateStoneButton("NutBatDauChoi", startCard.transform, stoneBarAmber != null ? stoneBarAmber : roundedSprite, "CHIẾN ĐẤU NGAY!", 38f, _titleFont, Color.white, ZombieWarPalette.TextPrimary);
-            AnchorCorner(startPlayBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 194f), new Vector2(490f, 94f));
-            if (iconPlay != null)
-            {
-                var pIcon = CreateUIObject("IconPlay", startPlayBtn.transform);
-                AnchorCorner(pIcon.GetComponent<RectTransform>(), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(24f, 0f), new Vector2(52f, 52f));
-                var pImg = pIcon.AddComponent<Image>();
-                pImg.sprite = iconPlay;
-                pImg.raycastTarget = false;
-                var lblRt = startPlayBtn.GetComponentInChildren<TextMeshProUGUI>().rectTransform;
-                lblRt.offsetMin = new Vector2(68f, 0f);
-                lblRt.offsetMax = new Vector2(-18f, 0f);
-            }
+            var startPlayBtn = CreateBasicButton("NutBatDauChoi", startCard.transform, panelSprite, "BẮT ĐẦU CHƠI", 22f, FontStyles.Bold, ZombieWarPalette.TextPrimary, new Color(0.08f, 0.09f, 0.11f, 1f));
+            AnchorCorner(startPlayBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 178f), new Vector2(420f, 62f));
 
-            var lv1Tint = levelIndex == 1 ? new Color(1.0f, 1.0f, 1.0f, 1f) : new Color(0.75f, 0.78f, 0.80f, 0.92f);
-            var lv2Tint = levelIndex == 2 ? new Color(1.0f, 1.0f, 1.0f, 1f) : new Color(0.78f, 0.82f, 0.86f, 0.92f);
+            Color lv1Bg = levelIndex == 1 ? new Color(0.24f, 0.27f, 0.32f, 0.96f) : ZombieWarPalette.PanelBgLight;
+            Color lv2Bg = levelIndex == 2 ? new Color(0.24f, 0.27f, 0.32f, 0.96f) : ZombieWarPalette.PanelBgLight;
 
-            var startLv1Btn = CreateStoneButton("NutChonMan1", startCard.transform, stoneBarMoss != null ? stoneBarMoss : roundedSprite, "MÀN 1: TIỀN ĐỒN", 21f, _bodyFont, lv1Tint, ZombieWarPalette.TextPrimary);
-            AnchorCorner(startLv1Btn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-190f, 112f), new Vector2(356f, 68f));
+            var startLv1Btn = CreateBasicButton("NutChonMan1", startCard.transform, panelSprite, "MÀN 1 • TIỀN ĐỒN", 17f, FontStyles.Bold, lv1Bg, ZombieWarPalette.TextPrimary);
+            AnchorCorner(startLv1Btn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-164f, 102f), new Vector2(312f, 54f));
 
-            var startLv2Btn = CreateStoneButton("NutChonMan2", startCard.transform, stoneBarTeal != null ? stoneBarTeal : roundedSprite, "MÀN 2: PHÁO ĐÀI + BOSS", 21f, _bodyFont, lv2Tint, ZombieWarPalette.AccentAmber);
-            AnchorCorner(startLv2Btn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(190f, 112f), new Vector2(356f, 68f));
+            var startLv2Btn = CreateBasicButton("NutChonMan2", startCard.transform, panelSprite, "MÀN 2 • PHÁO ĐÀI + BOSS", 17f, FontStyles.Bold, lv2Bg, ZombieWarPalette.TextPrimary);
+            AnchorCorner(startLv2Btn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(164f, 102f), new Vector2(312f, 54f));
 
-            // Hàng nút Âm thanh tổng + Nhạc nền độc lập ngay dưới
-            var audioMenuBtn = CreateStoneButton("NutAmThanhMenu", startCard.transform, stoneSlabGrey != null ? stoneSlabGrey : roundedSprite, "ÂM THANH: BẬT", 18f, _bodyFont, new Color(0.88f, 0.92f, 0.88f, 1f), ZombieWarPalette.TextPrimary);
-            AnchorCorner(audioMenuBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-184f, 44f), new Vector2(342f, 56f));
+            var audioMenuBtn = CreateBasicButton("NutAmThanhMenu", startCard.transform, panelSprite, "ÂM THANH: BẬT", 16f, FontStyles.Normal, ZombieWarPalette.PanelBgLight, ZombieWarPalette.TextSecondary);
+            AnchorCorner(audioMenuBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-164f, 36f), new Vector2(312f, 48f));
             var audioMenuTxt = audioMenuBtn.GetComponentInChildren<TextMeshProUGUI>();
-            if (iconAudio != null)
-            {
-                var aIcon = CreateUIObject("IconLoa", audioMenuBtn.transform);
-                AnchorCorner(aIcon.GetComponent<RectTransform>(), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(36f, 36f));
-                var aImg = aIcon.AddComponent<Image>();
-                aImg.sprite = iconAudio;
-                aImg.raycastTarget = false;
-                audioMenuTxt.rectTransform.offsetMin = new Vector2(46f, 0f);
-                audioMenuTxt.rectTransform.offsetMax = new Vector2(-10f, 0f);
-            }
 
-            var musicMenuBtn = CreateStoneButton("NutNhacNenMenu", startCard.transform, stoneSlabGrey != null ? stoneSlabGrey : roundedSprite, "NHẠC NỀN: BẬT", 18f, _bodyFont, new Color(0.84f, 0.92f, 0.96f, 1f), ZombieWarPalette.AccentAmber);
-            AnchorCorner(musicMenuBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(184f, 44f), new Vector2(342f, 56f));
+            var musicMenuBtn = CreateBasicButton("NutNhacNenMenu", startCard.transform, panelSprite, "NHẠC NỀN: BẬT", 16f, FontStyles.Normal, ZombieWarPalette.PanelBgLight, ZombieWarPalette.TextSecondary);
+            AnchorCorner(musicMenuBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(164f, 36f), new Vector2(312f, 48f));
             var musicMenuTxt = musicMenuBtn.GetComponentInChildren<TextMeshProUGUI>();
 
             // ==================== MÀN HÌNH TẠM DỪNG ====================
-            var pausePanel = CreateOverlayBackdrop("PanelTamDung", safeGo.transform, 0.65f);
-            var pauseCard = CreateStoneCard("KhungTamDung", pausePanel.transform, roundedSprite, stoneFrameMoss, new Color(0.07f, 0.08f, 0.10f, 0.90f), Color.white, 1.35f, 28f);
-            AnchorCorner(pauseCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(640f, 470f));
+            var pausePanel = CreateOverlayBackdrop("PanelTamDung", safeGo.transform, 0.58f);
+            var pauseCard = CreateBasicCard("KhungTamDung", pausePanel.transform, panelSprite, new Color(0.08f, 0.09f, 0.11f, 0.94f));
+            AnchorCorner(pauseCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(520f, 380f));
 
-            var pauseTitle = CreateTMP("TieuDeTamDung", pauseCard.transform, "TẠM DỪNG", 54f, _titleFont, ZombieWarPalette.AccentAmber, TextAlignmentOptions.Center);
-            AnchorCorner(pauseTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -74f), new Vector2(480f, 70f));
+            var pauseTitle = CreateTMP("TieuDeTamDung", pauseCard.transform, "TẠM DỪNG", 36f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
+            AnchorCorner(pauseTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(440f, 48f));
 
-            var resumeBtn = CreateStoneButton("NutTiepTuc", pauseCard.transform, stoneBarMoss != null ? stoneBarMoss : roundedSprite, "TIẾP TỤC CHIẾN ĐẤU", 27f, _titleFont, Color.white, ZombieWarPalette.TextPrimary);
-            AnchorCorner(resumeBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 232f), new Vector2(420f, 74f));
+            var resumeBtn = CreateBasicButton("NutTiepTuc", pauseCard.transform, panelSprite, "TIẾP TỤC", 20f, FontStyles.Bold, ZombieWarPalette.TextPrimary, new Color(0.08f, 0.09f, 0.11f, 1f));
+            AnchorCorner(resumeBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 186f), new Vector2(360f, 56f));
 
-            var pauseRestartBtn = CreateStoneButton("NutChoiLaiTamDung", pauseCard.transform, stoneBarAmber != null ? stoneBarAmber : roundedSprite, "CHƠI LẠI MÀN NÀY", 23f, _bodyFont, Color.white, ZombieWarPalette.TextPrimary);
-            AnchorCorner(pauseRestartBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 144f), new Vector2(420f, 68f));
+            var pauseRestartBtn = CreateBasicButton("NutChoiLaiTamDung", pauseCard.transform, panelSprite, "CHƠI LẠI", 18f, FontStyles.Bold, ZombieWarPalette.PanelBgLight, ZombieWarPalette.TextPrimary);
+            AnchorCorner(pauseRestartBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 114f), new Vector2(360f, 52f));
 
-            var pauseAudioBtn = CreateStoneButton("NutAmThanhTamDung", pauseCard.transform, stoneSlabGrey != null ? stoneSlabGrey : roundedSprite, "ÂM THANH: BẬT", 17f, _bodyFont, Color.white, ZombieWarPalette.TextPrimary);
-            AnchorCorner(pauseAudioBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-136f, 56f), new Vector2(256f, 58f));
+            var pauseAudioBtn = CreateBasicButton("NutAmThanhTamDung", pauseCard.transform, panelSprite, "ÂM THANH: BẬT", 15f, FontStyles.Normal, ZombieWarPalette.PanelBgLight, ZombieWarPalette.TextSecondary);
+            AnchorCorner(pauseAudioBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-114f, 42f), new Vector2(212f, 48f));
             var pauseAudioTxt = pauseAudioBtn.GetComponentInChildren<TextMeshProUGUI>();
 
-            var pauseMusicBtn = CreateStoneButton("NutNhacTamDung", pauseCard.transform, stoneSlabGrey != null ? stoneSlabGrey : roundedSprite, "NHẠC NỀN: BẬT", 17f, _bodyFont, new Color(0.84f, 0.92f, 0.96f, 1f), ZombieWarPalette.AccentAmber);
-            AnchorCorner(pauseMusicBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(136f, 56f), new Vector2(256f, 58f));
+            var pauseMusicBtn = CreateBasicButton("NutNhacTamDung", pauseCard.transform, panelSprite, "NHẠC NỀN: BẬT", 15f, FontStyles.Normal, ZombieWarPalette.PanelBgLight, ZombieWarPalette.TextSecondary);
+            AnchorCorner(pauseMusicBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(114f, 42f), new Vector2(212f, 48f));
             var pauseMusicTxt = pauseMusicBtn.GetComponentInChildren<TextMeshProUGUI>();
             pausePanel.SetActive(false);
 
             // ==================== MÀN HÌNH KẾT THÚC (THẮNG / THUA) ====================
-            var endPanel = CreateOverlayBackdrop("PanelKetThuc", safeGo.transform, 0.70f);
-            var endCard = CreateStoneCard("KhungKetThuc", endPanel.transform, roundedSprite, stoneFrameRed, new Color(0.08f, 0.08f, 0.10f, 0.90f), Color.white, 1.35f, 28f);
-            AnchorCorner(endCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(840f, 456f));
+            var endPanel = CreateOverlayBackdrop("PanelKetThuc", safeGo.transform, 0.64f);
+            var endCard = CreateBasicCard("KhungKetThuc", endPanel.transform, panelSprite, new Color(0.08f, 0.09f, 0.11f, 0.94f));
+            AnchorCorner(endCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(680f, 340f));
 
-            var endTitleTxt = CreateTMP("TieuDeKetThuc", endCard.transform, "CHIẾN THẮNG RỰC RỠ!", 56f, _titleFont, ZombieWarPalette.HealthGreen, TextAlignmentOptions.Center);
-            AnchorCorner(endTitleTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(740f, 78f));
+            var endTitleTxt = CreateTMP("TieuDeKetThuc", endCard.transform, "CHIẾN THẮNG", 42f, FontStyles.Bold, ZombieWarPalette.HealthGreen, TextAlignmentOptions.Center);
+            AnchorCorner(endTitleTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -44f), new Vector2(600f, 56f));
 
-            var endStatsTxt = CreateTMP("ThongKeKetThuc", endCard.transform, "SINH TỒN: 03:00   •   HẠ GỤC: 0   •   ĐIỂM: 0", 24f, _bodyFont, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
-            AnchorCorner(endStatsTxt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(740f, 56f));
+            var endStatsTxt = CreateTMP("ThongKeKetThuc", endCard.transform, "SINH TỒN 03:00   |   HẠ GỤC 0   |   ĐIỂM 0", 20f, FontStyles.Normal, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Center);
+            AnchorCorner(endStatsTxt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 6f), new Vector2(620f, 42f));
 
-            var endRestartBtn = CreateStoneButton("NutChoiLaiKetThuc", endCard.transform, stoneBarAmber != null ? stoneBarAmber : roundedSprite, "CHƠI LẠI", 28f, _titleFont, Color.white, ZombieWarPalette.TextPrimary);
-            AnchorCorner(endRestartBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-185f, 62f), new Vector2(330f, 80f));
+            var endRestartBtn = CreateBasicButton("NutChoiLaiKetThuc", endCard.transform, panelSprite, "CHƠI LẠI", 20f, FontStyles.Bold, ZombieWarPalette.PanelBgLight, ZombieWarPalette.TextPrimary);
+            AnchorCorner(endRestartBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-150f, 46f), new Vector2(270f, 58f));
 
-            var endNextBtn = CreateStoneButton("NutManKeTiep", endCard.transform, stoneBarMoss != null ? stoneBarMoss : roundedSprite, "MÀN TIẾP THEO >>", 28f, _titleFont, Color.white, ZombieWarPalette.TextPrimary);
-            AnchorCorner(endNextBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(185f, 62f), new Vector2(330f, 80f));
+            var endNextBtn = CreateBasicButton("NutManKeTiep", endCard.transform, panelSprite, "MÀN TIẾP THEO", 20f, FontStyles.Bold, ZombieWarPalette.TextPrimary, new Color(0.08f, 0.09f, 0.11f, 1f));
+            AnchorCorner(endNextBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(150f, 46f), new Vector2(270f, 58f));
             endPanel.SetActive(false);
 
-            soldier.GanDieuKhienUI(joyComp, holdFire);
+            soldier.GanDieuKhienUI(joyComp, holdFire, holdSprint);
 
             hudView.GanThamChieuUI(
                 hpFillImg, hpTxt, timerTxt, waveTxt, killsTxt, lvLabel, pauseBtn,
@@ -1520,32 +1688,17 @@ namespace ZombieWar.EditorTools
                 pausePanel, resumeBtn, pauseRestartBtn, pauseAudioBtn, pauseAudioTxt,
                 endPanel, endTitleTxt, endStatsTxt, endRestartBtn, endNextBtn);
             hudView.GanThamChieuNutNhac(musicMenuBtn, musicMenuTxt, pauseMusicBtn, pauseMusicTxt);
+            hudView.GanThamChieuDanVaTheLuc(ammoTxt, ammoFillImg, reloadBtn, staFillImg);
 
             return hudView;
         }
 
-        private static GameObject CreateStoneCard(
-            string name, Transform parent, Sprite innerSprite, Sprite stoneFrameSprite,
-            Color innerBgColor, Color frameColor, float framePpuMultiplier = 1.35f, float innerInset = 18f)
+        private static GameObject CreateBasicCard(string name, Transform parent, Sprite panelSprite, Color bgColor)
         {
-            var root = CreateUIObject(name, parent);
-
-            var bg = CreatePanel("NenTrong", root.transform, innerSprite, innerBgColor);
-            var bgRt = bg.GetComponent<RectTransform>();
-            bgRt.anchorMin = Vector2.zero;
-            bgRt.anchorMax = Vector2.one;
-            bgRt.offsetMin = new Vector2(innerInset, innerInset);
-            bgRt.offsetMax = new Vector2(-innerInset, -innerInset);
-
-            if (stoneFrameSprite != null)
-            {
-                var frame = CreatePanel("VienDa", root.transform, stoneFrameSprite, frameColor);
-                var frameImg = frame.GetComponent<Image>();
-                frameImg.pixelsPerUnitMultiplier = framePpuMultiplier;
-                StretchFull(frame.GetComponent<RectTransform>());
-            }
-
-            return root;
+            var go = CreatePanel(name, parent, panelSprite, bgColor);
+            var img = go.GetComponent<UnityEngine.UI.Image>();
+            img.pixelsPerUnitMultiplier = 1.0f;
+            return go;
         }
 
         private static GameObject CreateUIObject(string name, Transform parent)
@@ -1558,9 +1711,9 @@ namespace ZombieWar.EditorTools
         private static GameObject CreatePanel(string name, Transform parent, Sprite sprite, Color color)
         {
             var go = CreateUIObject(name, parent);
-            var img = go.AddComponent<Image>();
+            var img = go.AddComponent<UnityEngine.UI.Image>();
             img.sprite = sprite;
-            img.type = sprite != null && sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+            img.type = sprite != null && sprite.border != Vector4.zero ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
             img.color = color;
             img.raycastTarget = false;
             return go;
@@ -1570,19 +1723,20 @@ namespace ZombieWar.EditorTools
         {
             var go = CreateUIObject(name, parent);
             StretchFull(go.GetComponent<RectTransform>());
-            var img = go.AddComponent<Image>();
+            var img = go.AddComponent<UnityEngine.UI.Image>();
             img.color = new Color(0.03f, 0.04f, 0.06f, alpha);
             img.raycastTarget = true;
             return go;
         }
 
-        private static TextMeshProUGUI CreateTMP(string name, Transform parent, string text, float size, TMP_FontAsset font, Color color, TextAlignmentOptions align)
+        private static TextMeshProUGUI CreateTMP(string name, Transform parent, string text, float size, FontStyles style, Color color, TextAlignmentOptions align)
         {
             var go = CreateUIObject(name, parent);
             var tmp = go.AddComponent<TextMeshProUGUI>();
-            if (font != null) tmp.font = font;
+            if (_uiFont != null) tmp.font = _uiFont;
             tmp.text = text;
             tmp.fontSize = size;
+            tmp.fontStyle = style;
             tmp.color = color;
             tmp.alignment = align;
             tmp.raycastTarget = false;
@@ -1591,40 +1745,52 @@ namespace ZombieWar.EditorTools
             return tmp;
         }
 
-        private static Button CreateStoneButton(string name, Transform parent, Sprite sprite, string label, float fontSize, TMP_FontAsset font, Color bgColor, Color textColor)
+        private static UnityEngine.UI.Button CreateBasicButton(string name, Transform parent, Sprite sprite, string label, float fontSize, FontStyles style, Color bgColor, Color textColor)
         {
-            var go = CreatePanel(name, parent, sprite, bgColor);
-            var img = go.GetComponent<Image>();
-            img.pixelsPerUnitMultiplier = 1.65f;
+            var go = CreateBasicCard(name, parent, sprite, bgColor);
+            var img = go.GetComponent<UnityEngine.UI.Image>();
             img.raycastTarget = true;
-            var btn = go.AddComponent<Button>();
+            var btn = go.AddComponent<UnityEngine.UI.Button>();
             btn.targetGraphic = img;
-            var cb = btn.colors;
-            cb.normalColor = Color.white;
-            cb.highlightedColor = new Color(1.10f, 1.10f, 1.05f, 1f);
-            cb.pressedColor = new Color(0.80f, 0.80f, 0.80f, 1f);
-            btn.colors = cb;
+            ApplyBasicButtonColors(btn);
 
-            var tmp = CreateTMP("Nhan", go.transform, label, fontSize, font, textColor, TextAlignmentOptions.Center);
+            var tmp = CreateTMP("Nhan", go.transform, label, fontSize, style, textColor, TextAlignmentOptions.Center);
             StretchFull(tmp.rectTransform);
             return btn;
         }
 
-        private static Button CreateIconButton(string name, Transform parent, Sprite iconSprite)
+        private static UnityEngine.UI.Button CreateBasicIconButton(string name, Transform parent, Sprite bgSprite, Sprite iconSprite, Color bgColor, Color iconColor, float iconSize)
         {
-            var go = CreatePanel(name, parent, iconSprite, Color.white);
-            var img = go.GetComponent<Image>();
-            img.type = Image.Type.Simple;
-            img.preserveAspect = true;
+            var go = CreateBasicCard(name, parent, bgSprite, bgColor);
+            var img = go.GetComponent<UnityEngine.UI.Image>();
             img.raycastTarget = true;
-            var btn = go.AddComponent<Button>();
+            var btn = go.AddComponent<UnityEngine.UI.Button>();
             btn.targetGraphic = img;
+            ApplyBasicButtonColors(btn);
+
+            if (iconSprite != null)
+            {
+                var iconGo = CreateUIObject("Icon", go.transform);
+                AnchorCorner(iconGo.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(iconSize, iconSize));
+                var iconImg = iconGo.AddComponent<UnityEngine.UI.Image>();
+                iconImg.sprite = iconSprite;
+                iconImg.preserveAspect = true;
+                iconImg.color = iconColor;
+                iconImg.raycastTarget = false;
+            }
+            return btn;
+        }
+
+        private static void ApplyBasicButtonColors(UnityEngine.UI.Button btn)
+        {
             var cb = btn.colors;
             cb.normalColor = Color.white;
-            cb.highlightedColor = new Color(1.12f, 1.12f, 1.08f, 1f);
-            cb.pressedColor = new Color(0.80f, 0.80f, 0.80f, 1f);
+            cb.highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1f);
+            cb.pressedColor = new Color(0.84f, 0.84f, 0.84f, 1f);
+            cb.selectedColor = Color.white;
+            cb.disabledColor = new Color(0.65f, 0.65f, 0.65f, 0.55f);
+            cb.fadeDuration = 0.08f;
             btn.colors = cb;
-            return btn;
         }
 
         private static void StretchFull(RectTransform rt)

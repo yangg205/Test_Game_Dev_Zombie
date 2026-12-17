@@ -55,8 +55,8 @@ namespace ZombieWar.Models
         [Range(0.1f, 1.5f)]
         public float heSoChiuLucNo = 1.0f;
 
-        [Tooltip("Thời gian hồi phục về NavMesh sau khi bị hất văng (giây)")]
-        public float thoiGianBiHatVang = 0.62f;
+        [Tooltip("Thời gian hồi phục về NavMesh sau khi bị hất văng (giây — phù hợp g = 9.81 m/s²)")]
+        public float thoiGianBiHatVang = 0.85f;
 
         [Tooltip("Thời gian chạy hiệu ứng Shader tan biến khi chết (giây)")]
         public float thoiGianTanBien = 1.15f;

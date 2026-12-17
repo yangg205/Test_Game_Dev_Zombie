@@ -13,13 +13,15 @@ MonoBehaviour:
   m_Name: Weapon_JackHammer
   m_EditorClassIdentifier: Assembly-CSharp::ZombieWar.Models.WeaponConfig
   tenVuKhi: JACKHAMMER
-  maNgan: "SHOTGUN N\u1ED4"
+  loaiSung: SHOTGUN
   chiSoAmThanh: 1
   damage: 24
   tocDoBan: 1.65
   soVienDanToa: 6
   gocTanDan: 11.5
   tamBan: 24
+  dungLuongBangDan: 8
+  thoiGianNapDan: 1.85
   lucDayLui: 8.2
   doGiatLui: 0.16
   gocNangNong: 11
@@ -28,4 +30,4 @@ MonoBehaviour:
   doRongTiaDan: 0.085
   coDanNoLan: 1
   banKinhNoLan: 2.6
-  modelPrefab: {fileID: 5951658165432402822, guid: 3a6dd3926d136434c9220d261947cf8e, type: 3}
+  modelPrefab: {fileID: 6697684605031955463, guid: 59e28f3e335dc9c458253fa08eea277f, type: 3}

@@ -80,6 +80,7 @@ namespace ZombieWar.Services
 
         private AudioClip _clipClickUi;
         private AudioClip _clipPlayerBiDanh;
+        private AudioClip _clipHoiMau;
         private AudioClip _clipChienThangWave;
         private AudioClip _clipNhacThangFallback;
         private AudioClip _clipNhacThuaFallback;
@@ -324,6 +325,28 @@ namespace ZombieWar.Services
             _nguonSfx.PlayOneShot(amThanhDoiSung, 0.7f * amLuongHieuUng);
         }
 
+        public void PhatTiengNapDan(bool hoanTat = false)
+        {
+            if (DangTatTieng) return;
+            if (amThanhDoiSung != null)
+            {
+                _nguonSfx.pitch = hoanTat ? 1.15f : 0.85f;
+                _nguonSfx.PlayOneShot(amThanhDoiSung, (hoanTat ? 0.65f : 0.48f) * amLuongHieuUng);
+            }
+            else if (_clipClickUi != null)
+            {
+                _nguonSfx.pitch = hoanTat ? 1.25f : 0.85f;
+                _nguonSfx.PlayOneShot(_clipClickUi, 0.55f * amLuongHieuUng);
+            }
+        }
+
+        public void PhatTiengHoiMau()
+        {
+            if (DangTatTieng || _clipHoiMau == null) return;
+            _nguonSfx.pitch = Random.Range(0.97f, 1.04f);
+            _nguonSfx.PlayOneShot(_clipHoiMau, 0.72f * amLuongHieuUng);
+        }
+
         public void PhatTiengNemBom()
         {
             if (DangTatTieng || _clipClickUi == null) return;
@@ -441,6 +464,27 @@ namespace ZombieWar.Services
             }
             _clipPlayerBiDanh = AudioClip.Create("Synth_PlayerBiDanh", hitLen, 1, sr, false);
             _clipPlayerBiDanh.SetData(hitData, 0);
+
+            // 2b. Tiếng nhặt hộp cấp cứu hồi HP (2 nốt thanh trong sáng)
+            int healLen = Mathf.RoundToInt(sr * 0.34f);
+            float[] healData = new float[healLen];
+            float[] healNotes = { 523.25f, 783.99f };
+            for (int n = 0; n < healNotes.Length; n++)
+            {
+                int start = Mathf.RoundToInt(n * sr * 0.09f);
+                int nLen = Mathf.RoundToInt(sr * 0.22f);
+                for (int i = 0; i < nLen && start + i < healLen; i++)
+                {
+                    float t = i / (float)nLen;
+                    float sec = i / (float)sr;
+                    float env = Mathf.Clamp01(i / (sr * 0.008f)) * Mathf.Pow(1f - t, 1.5f);
+                    float wave = Mathf.Sin(2f * Mathf.PI * healNotes[n] * sec) * 0.7f
+                               + Mathf.Sin(2f * Mathf.PI * healNotes[n] * 2f * sec) * 0.2f;
+                    healData[start + i] += wave * env * 0.42f;
+                }
+            }
+            _clipHoiMau = AudioClip.Create("Synth_HoiMau", healLen, 1, sr, false);
+            _clipHoiMau.SetData(healData, 0);
 
             // 3. Nhạc hiệu sang Wave (hợp âm 3 nốt đi lên)
             int msLen = Mathf.RoundToInt(sr * 0.48f);

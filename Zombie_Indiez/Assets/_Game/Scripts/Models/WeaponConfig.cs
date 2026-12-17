@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace ZombieWar.Models
 {
@@ -13,8 +14,9 @@ namespace ZombieWar.Models
         [Tooltip("Tên hiển thị của súng trên giao diện HUD")]
         public string tenVuKhi = "M4-TACTICAL";
 
+        [FormerlySerializedAs("maNgan")]
         [Tooltip("Mã phân loại ngắn hiển thị phía trên tên súng")]
-        public string maNgan = "SÚNG TRƯỜNG";
+        public string loaiSung = "SÚNG TRƯỜNG";
 
         [Tooltip("Chỉ số nhóm âm thanh trong SoundManager (0 = Súng trường, 1 = Shotgun)")]
         public int chiSoAmThanh = 0;
@@ -34,6 +36,13 @@ namespace ZombieWar.Models
 
         [Tooltip("Tầm bắn tối đa (mét)")]
         public float tamBan = 34f;
+
+        [Header("Băng đạn & Nạp đạn")]
+        [Tooltip("Số viên đạn tối đa trong 1 băng đạn")]
+        public int dungLuongBangDan = 30;
+
+        [Tooltip("Thời gian nạp đầy băng đạn mới (giây)")]
+        public float thoiGianNapDan = 1.55f;
 
         [Header("Vật lý giật súng & Đẩy lùi")]
         [Tooltip("Lực đẩy lùi tác động lên zombie khi trúng đạn")]

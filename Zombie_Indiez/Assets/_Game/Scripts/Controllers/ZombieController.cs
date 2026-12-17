@@ -1,4 +1,6 @@
+using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 using ZombieWar.Models;
@@ -10,6 +12,7 @@ namespace ZombieWar.Controllers
     /// <summary>
     /// [MVC - CONTROLLER ZOMBIE] Điều khiển AI đuổi theo người lính bằng NavMeshAgent,
     /// chuyển giao mượt sang Dynamic Rigidbody khi trúng bom nổ, và kích hoạt hiệu ứng Dissolve qua ZombieView.
+    /// Hỗ trợ danh sách tĩnh ActiveZombies (tránh FindObjectsByType mỗi frame) và Object Pooling cho Mobile.
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent))]
     [RequireComponent(typeof(Rigidbody))]
@@ -17,6 +20,8 @@ namespace ZombieWar.Controllers
     [RequireComponent(typeof(ZombieView))]
     public class ZombieController : MonoBehaviour
     {
+        public static readonly List<ZombieController> ActiveZombies = new List<ZombieController>(48);
+
         [Header("Dữ liệu Zombie (MVC - Model)")]
         [Tooltip("Chỉ số máu, tốc độ, khối lượng vật lý và thời gian tan biến")]
         [SerializeField] private ZombieModel model = new ZombieModel();
@@ -24,12 +29,18 @@ namespace ZombieWar.Controllers
         [Header("Tham chiếu hiển thị (MVC - View)")]
         [SerializeField] private ZombieView view;
 
+        public event Action<ZombieController> OnSanSangThuHoi;
+
         private NavMeshAgent _agent;
         private Rigidbody _rb;
         private CapsuleCollider _collider;
         private Transform _mucTieu;
         private SoldierController _nguoiLinhMucTieu;
 
+        private float _baseMaxHp;
+        private float _baseSpeed;
+        private bool _daLuuChiSoGoc;
+        private bool _thuocPool;
         private float _thoiDiemDanhCuoi;
         private float _boDemTimDuong;
         private float _boDemTiengGam;
@@ -44,6 +55,13 @@ namespace ZombieWar.Controllers
             _collider = GetComponent<CapsuleCollider>();
             if (view == null)
                 view = GetComponent<ZombieView>();
+
+            if (!_daLuuChiSoGoc)
+            {
+                _baseMaxHp = model.maxHp;
+                _baseSpeed = model.speed;
+                _daLuuChiSoGoc = true;
+            }
 
             model.KhoiTao();
 
@@ -60,7 +78,75 @@ namespace ZombieWar.Controllers
 
             _agent.speed = model.speed;
             _agent.stoppingDistance = Mathf.Max(0.8f, model.khoangCachTanCong * 0.72f);
-            _boDemTiengGam = Random.Range(2.5f, 7f);
+            _boDemTiengGam = UnityEngine.Random.Range(2.5f, 7f);
+        }
+
+        private void OnEnable()
+        {
+            if (!ActiveZombies.Contains(this))
+                ActiveZombies.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            ActiveZombies.Remove(this);
+        }
+
+        private void OnDestroy()
+        {
+            ActiveZombies.Remove(this);
+        }
+
+        public void DatThuocPool(bool thuocPool)
+        {
+            _thuocPool = thuocPool;
+        }
+
+        /// <summary>
+        /// Khôi phục hoàn chỉnh trạng thái Zombie khi lấy lại từ ObjectPool (không tốn Instantiate/GC trên Mobile).
+        /// </summary>
+        public void TaiSuDungTai(Vector3 viTri, float cuongDo01)
+        {
+            StopAllCoroutines();
+
+            if (!_daLuuChiSoGoc)
+            {
+                _baseMaxHp = model.maxHp;
+                _baseSpeed = model.speed;
+                _daLuuChiSoGoc = true;
+            }
+
+            model.maxHp = _baseMaxHp;
+            model.speed = _baseSpeed;
+            model.KhoiTao();
+            model.TangDoKhoTheoThoiGian(cuongDo01);
+
+            transform.SetPositionAndRotation(viTri, Quaternion.identity);
+
+            if (_rb != null)
+            {
+                _rb.isKinematic = true;
+                _rb.interpolation = RigidbodyInterpolation.None;
+                _rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+                _rb.position = viTri;
+            }
+
+            if (_collider != null)
+                _collider.enabled = true;
+
+            if (_agent != null)
+            {
+                _agent.enabled = true;
+                _agent.speed = model.speed;
+                _agent.stoppingDistance = Mathf.Max(0.8f, model.khoangCachTanCong * 0.72f);
+                _agent.Warp(viTri);
+            }
+
+            view?.DatTocDoAnimator(1f);
+            view?.ApDungThuocTinhShader(0f, 0f);
+            _boDemTimDuong = 0f;
+            _thoiDiemDanhCuoi = 0f;
+            _boDemTiengGam = UnityEngine.Random.Range(2.5f, 7f);
         }
 
         private void Start()
@@ -144,8 +230,9 @@ namespace ZombieWar.Controllers
                 float tiLeTocDo = model.speed > 0.01f ? Mathf.Clamp01(_agent.velocity.magnitude / model.speed) : 0f;
                 view?.CapNhatTocDoChay(tiLeTocDo);
 
-                float khoangCach = Vector3.Distance(transform.position, _mucTieu.position);
-                if (khoangCach <= model.khoangCachTanCong)
+                float khoangCachSqr = (transform.position - _mucTieu.position).sqrMagnitude;
+                float tamDanhSqr = model.khoangCachTanCong * model.khoangCachTanCong;
+                if (khoangCachSqr <= tamDanhSqr)
                 {
                     XoayMatVeMucTieu();
                     if (Time.time - _thoiDiemDanhCuoi >= model.thoiGianHoiTanCong)
@@ -156,8 +243,8 @@ namespace ZombieWar.Controllers
             _boDemTiengGam -= Time.deltaTime;
             if (_boDemTiengGam <= 0f)
             {
-                _boDemTiengGam = Random.Range(4.5f, 10f);
-                if (SoundManager.Instance != null && _mucTieu != null && Vector3.Distance(transform.position, _mucTieu.position) < 16f)
+                _boDemTiengGam = UnityEngine.Random.Range(4.5f, 10f);
+                if (SoundManager.Instance != null && _mucTieu != null && (transform.position - _mucTieu.position).sqrMagnitude < 256f)
                     SoundManager.Instance.PhatZombieGam();
             }
         }
@@ -175,7 +262,10 @@ namespace ZombieWar.Controllers
             Vector3 huong = _mucTieu.position - transform.position;
             huong.y = 0f;
             if (huong.sqrMagnitude > 0.001f)
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(huong), Time.deltaTime * 10f);
+            {
+                float tXoay = 1f - Mathf.Exp(-10f * Time.deltaTime);
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(huong), tXoay);
+            }
         }
 
         private void ThucHienTanCong()
@@ -195,7 +285,12 @@ namespace ZombieWar.Controllers
             bool vuaChet = model.TruMau(satThuong);
             view?.KichHoatNhayTrungDan();
 
-            PooledVFXManager.Instance?.HienThiMauZombie(diemTrung, phapTuyen);
+            // Phụt máu hướng mạnh theo chiều đạn xuyên + nảy nhẹ lên để thấy rõ từ góc nhìn trên cao
+            Vector3 huongPhut = (huongDay.normalized * 0.72f + phapTuyen.normalized * 0.28f + Vector3.up * 0.22f);
+            if (huongPhut.sqrMagnitude < 0.01f) huongPhut = Vector3.up;
+            PooledVFXManager.Instance?.HienThiMauZombie(diemTrung, huongPhut.normalized, vuaChet ? 1.45f : 1.05f);
+            if (vuaChet)
+                PooledVFXManager.Instance?.HienThiMauZombie(diemTrung + Vector3.up * 0.15f, (phapTuyen + Vector3.up * 0.45f).normalized, 1.25f);
             SoundManager.Instance?.PhatZombieTrungDan();
 
             // Giật lùi vật lý tỷ lệ nghịch theo khối lượng thật của zombie
@@ -229,6 +324,7 @@ namespace ZombieWar.Controllers
                 _agent.enabled = false;
 
             _rb.isKinematic = false;
+            _rb.interpolation = RigidbodyInterpolation.Interpolate;
             _rb.WakeUp();
 
             if (vuaChet)
@@ -292,6 +388,7 @@ namespace ZombieWar.Controllers
         {
             SoundManager.Instance?.PhatZombieChet();
             GameManager.Instance?.GhiNhanHaGuc(model.scoreKhiHaGuc);
+            MedkitSpawnerController.Instance?.ThuRoiHopCapCuuTai(transform.position, model.loaiZombie == LoaiZombie.BossKhongLo);
 
             if (!biHatBoiBom)
             {
@@ -331,7 +428,10 @@ namespace ZombieWar.Controllers
             }
 
             view?.ApDungThuocTinhShader(0f, 1f);
-            Destroy(gameObject);
+            if (_thuocPool && OnSanSangThuHoi != null)
+                OnSanSangThuHoi.Invoke(this);
+            else
+                Destroy(gameObject);
         }
     }
 }

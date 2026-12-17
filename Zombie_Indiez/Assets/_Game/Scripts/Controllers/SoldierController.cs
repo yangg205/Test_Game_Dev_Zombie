@@ -32,9 +32,11 @@ namespace ZombieWar.Controllers
         [Header("Liên kết Input & View")]
         [SerializeField] private VirtualJoystick joystick;
         [SerializeField] private HoldButton fireButton;
+        [SerializeField] private HoldButton sprintButton;
         [SerializeField] private SoldierView view;
 
         private CharacterController _cc;
+        private readonly Collider[] _bufferNoLan = new Collider[32];
         private float _vanTocRoiDoc;
         private float _thoiDiemBanKeTiep;
         private float _thoiGianGiuTuTheBan;
@@ -50,7 +52,7 @@ namespace ZombieWar.Controllers
             if (view == null)
                 view = GetComponent<SoldierView>();
 
-            model.KhoiTao();
+            model.KhoiTao(danhSachSung);
             view?.KhoiTaoMoHinhSung(danhSachSung);
 
             // Đảm bảo raycast đạn không bao giờ tự bắn vào Player hoặc quả Bom đang bay
@@ -71,19 +73,22 @@ namespace ZombieWar.Controllers
             HoldButton nutBan,
             WeaponConfig[] mangSung,
             BombController bomPrefab,
-            SoldierView soldierView)
+            SoldierView soldierView,
+            HoldButton nutChay = null)
         {
             joystick = joy;
             fireButton = nutBan;
+            sprintButton = nutChay;
             danhSachSung = mangSung;
             prefabBom = bomPrefab;
             view = soldierView;
         }
 
-        public void GanDieuKhienUI(VirtualJoystick joy, HoldButton nutBan)
+        public void GanDieuKhienUI(VirtualJoystick joy, HoldButton nutBan, HoldButton nutChay = null)
         {
             joystick = joy;
             fireButton = nutBan;
+            sprintButton = nutChay;
         }
 
         private void Update()
@@ -91,9 +96,13 @@ namespace ZombieWar.Controllers
             view?.CapNhatHieuUngMoiFrame();
             model.CapNhatHoiBom(Time.deltaTime);
 
+            if (model.CapNhatNapDan(Time.deltaTime))
+                SoundManager.Instance?.PhatTiengNapDan(true);
+
             if (GameManager.Instance != null && GameManager.Instance.TrangThaiHienTai != TrangThaiGame.DangChoi)
             {
-                view?.CapNhatAnimator(Vector3.zero, transform.forward, false);
+                model.CapNhatChayVaTheLuc(false, false, Time.deltaTime);
+                view?.CapNhatAnimator(Vector3.zero, transform.forward, false, false);
                 return;
             }
 
@@ -113,6 +122,7 @@ namespace ZombieWar.Controllers
                 if (kb.qKey.wasPressedThisFrame) DoiVuKhi();
                 if (kb.digit1Key.wasPressedThisFrame) ChonVuKhi(0, true);
                 if (kb.digit2Key.wasPressedThisFrame) ChonVuKhi(1, true);
+                if (kb.rKey.wasPressedThisFrame) NapDanThuCong();
                 if (kb.eKey.wasPressedThisFrame || kb.gKey.wasPressedThisFrame) NemBom();
             }
 
@@ -120,31 +130,46 @@ namespace ZombieWar.Controllers
             if (diChuyenTheGioi.magnitude > 1f)
                 diChuyenTheGioi.Normalize();
 
-            // 2. Di chuyển vật lý CharacterController (bám dốc 21° mượt mà ở Màn 2)
-            if (_cc.isGrounded && _vanTocRoiDoc < 0f)
-                _vanTocRoiDoc = -3.2f;
-            _vanTocRoiDoc += model.trongLucRoi * Time.deltaTime;
+            bool dangDiChuyen = diChuyenTheGioi.sqrMagnitude > 0.01f;
 
-            Vector3 vanToc = diChuyenTheGioi * model.speed + Vector3.up * _vanTocRoiDoc;
-            _cc.Move(vanToc * Time.deltaTime);
+            // 2. Cơ chế chạy nhanh (Shift / nút CHẠY trên HUD) + Thể lực
+            bool muonChay = (sprintButton != null && sprintButton.DangGiu)
+                         || (kb != null && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed));
+            bool dangChayNhanh = model.CapNhatChayVaTheLuc(muonChay, dangDiChuyen, Time.deltaTime);
 
             // 3. Kiểm tra nút bắn
             bool muonBan = (fireButton != null && fireButton.DangGiu)
                         || (kb != null && kb.spaceKey.isPressed);
+            bool dangTuTheBan = muonBan || _thoiGianGiuTuTheBan > 0f;
 
-            // 4. Tự động khóa mục tiêu zombie gần nhất & xoay hướng mặt
-            float tamTim = SungDangCam != null ? SungDangCam.tamBan : 28f;
-            ZombieController mucTieuGanNhat = TimZombieGanNhat(tamTim);
+            // 4. Di chuyển vật lý CharacterController (Đi bộ -> Chạy -> Chạy bắn)
+            if (_cc.isGrounded && _vanTocRoiDoc < 0f)
+                _vanTocRoiDoc = -3.2f;
+            _vanTocRoiDoc += model.trongLucRoi * Time.deltaTime;
+
+            float tocDoHienTai = dangChayNhanh ? model.speed : model.tocDoDiBo;
+            if (dangTuTheBan)
+                tocDoHienTai *= model.heSoTocDoKhiBan;
+
+            Vector3 vanToc = diChuyenTheGioi * tocDoHienTai + Vector3.up * _vanTocRoiDoc;
+            _cc.Move(vanToc * Time.deltaTime);
+
+            // 5. Tự động khóa mục tiêu zombie trong bán kính ngắn chân thật
+            float tamTuNgam = SungDangCam != null
+                ? Mathf.Min(model.banKinhTuNgam, SungDangCam.tamBan)
+                : model.banKinhTuNgam;
+            float banKinhTim = muonBan ? tamTuNgam : tamTuNgam * 0.78f;
+            ZombieController mucTieuGanNhat = TimZombieGanNhat(banKinhTim);
             Vector3 huongMatMongMuon = transform.forward;
 
-            if (mucTieuGanNhat != null && (muonBan || diChuyenTheGioi.sqrMagnitude < 0.04f))
+            if (mucTieuGanNhat != null && (muonBan || !dangDiChuyen))
             {
                 Vector3 toiMucTieu = mucTieuGanNhat.transform.position - transform.position;
                 toiMucTieu.y = 0f;
                 if (toiMucTieu.sqrMagnitude > 0.001f)
                     huongMatMongMuon = toiMucTieu.normalized;
             }
-            else if (diChuyenTheGioi.sqrMagnitude > 0.02f)
+            else if (dangDiChuyen)
             {
                 huongMatMongMuon = diChuyenTheGioi.normalized;
             }
@@ -152,22 +177,41 @@ namespace ZombieWar.Controllers
             if (huongMatMongMuon.sqrMagnitude > 0.001f)
             {
                 Quaternion gocDich = Quaternion.LookRotation(huongMatMongMuon);
-                transform.rotation = Quaternion.Slerp(transform.rotation, gocDich, Time.deltaTime * model.tocDoXoay);
+                float tXoay = 1f - Mathf.Exp(-model.tocDoXoay * Time.deltaTime);
+                transform.rotation = Quaternion.Slerp(transform.rotation, gocDich, tXoay);
             }
 
-            // 5. Khai hỏa
+            // 6. Khai hỏa (rút súng lên tay xong mới nhả đạn để tia lửa/đạn luôn bắn ra đúng đầu nòng!)
             if (muonBan)
             {
-                _thoiGianGiuTuTheBan = 0.22f;
-                ThuBan(mucTieuGanNhat);
+                _thoiGianGiuTuTheBan = 0.25f;
+                if (!model.DangNapDan)
+                {
+                    if (model.CoTheBanDan())
+                    {
+                        if (view == null || view.SanSangKhaiHoa)
+                            ThuBan(mucTieuGanNhat);
+                    }
+                    else
+                    {
+                        NapDanThuCong();
+                    }
+                }
             }
             else if (_thoiGianGiuTuTheBan > 0f)
             {
                 _thoiGianGiuTuTheBan -= Time.deltaTime;
             }
 
-            // 6. Gửi trạng thái sang SoldierView cập nhật Blend Tree + Layer 1
-            view?.CapNhatAnimator(diChuyenTheGioi, transform.forward, _thoiGianGiuTuTheBan > 0f);
+            // 7. Gửi trạng thái sang SoldierView cập nhật Blend Tree + animation rút/cất súng từ lưng ra tay
+            view?.CapNhatAnimator(diChuyenTheGioi, transform.forward, dangChayNhanh, _thoiGianGiuTuTheBan > 0f);
+        }
+
+        public void NapDanThuCong()
+        {
+            if (SungDangCam == null) return;
+            if (model.BatDauNapDan(SungDangCam))
+                SoundManager.Instance?.PhatTiengNapDan(false);
         }
 
         public void DoiVuKhi()
@@ -184,16 +228,19 @@ namespace ZombieWar.Controllers
 
             view?.HienThiSung(hopLe);
             if (phatAmThanh)
+            {
+                view?.KichHoatRutLaiSung();
                 SoundManager.Instance?.PhatTiengDoiSung();
+            }
 
             model.DatSungHienTai(hopLe, danhSachSung[hopLe]);
         }
 
         public void BanThuMotPhat()
         {
-            _thoiGianGiuTuTheBan = 0.25f;
+            _thoiGianGiuTuTheBan = 0.30f;
             _thoiDiemBanKeTiep = 0f;
-            ThuBan(TimZombieGanNhat(35f));
+            ThuBan(TimZombieGanNhat(model.banKinhTuNgam));
         }
 
         private void ThuBan(ZombieController mucTieu)
@@ -201,6 +248,12 @@ namespace ZombieWar.Controllers
             WeaponConfig vuKhi = SungDangCam;
             if (vuKhi == null || Time.time < _thoiDiemBanKeTiep)
                 return;
+
+            if (!model.TieuThuMotVienDan())
+            {
+                NapDanThuCong();
+                return;
+            }
 
             _thoiDiemBanKeTiep = Time.time + (1f / Mathf.Max(0.2f, vuKhi.tocDoBan));
 
@@ -247,16 +300,20 @@ namespace ZombieWar.Controllers
             PooledVFXManager.Instance?.HienThiTiaLuaSung(diemBan, Quaternion.LookRotation(huongChinh), vuKhi.tiLeTiaLua);
             SoundManager.Instance?.PhatTiengBanSung(vuKhi.chiSoAmThanh);
             view?.KichHoatHieuUngBan(vuKhi);
+
+            // Tự động nạp đạn ngay khi bắn hết viên cuối cùng trong băng
+            if (model.DanHienTai <= 0)
+                NapDanThuCong();
         }
 
         private void KichHoatNoLanNho(Vector3 tam, float banKinh, float satThuongLan)
         {
             PooledVFXManager.Instance?.HienThiDanTrungVatCan(tam, Vector3.up);
 
-            Collider[] trung = Physics.OverlapSphere(tam, banKinh, ~0, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < trung.Length; i++)
+            int soTrung = Physics.OverlapSphereNonAlloc(tam, banKinh, _bufferNoLan, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < soTrung; i++)
             {
-                var z = trung[i].GetComponentInParent<ZombieController>();
+                var z = _bufferNoLan[i].GetComponentInParent<ZombieController>();
                 if (z != null && !z.IsDead)
                 {
                     Vector3 huongDay = (z.transform.position - tam).normalized;
@@ -277,7 +334,7 @@ namespace ZombieWar.Controllers
             Vector3 viTriNem = transform.position + Vector3.up * 1.48f + transform.forward * 0.72f;
             Vector3 diemDich = transform.position + transform.forward * model.tamNemBom;
 
-            ZombieController mucTieu = TimZombieGanNhat(model.tamNemBom + 6f);
+            ZombieController mucTieu = TimZombieGanNhat(Mathf.Min(model.tamNemBom + 2f, model.banKinhTuNgam));
             if (mucTieu != null)
                 diemDich = mucTieu.transform.position;
 
@@ -303,6 +360,16 @@ namespace ZombieWar.Controllers
             return vanTocNgang + Vector3.up * vanTocDoc;
         }
 
+        public bool HoiMau(float luongHoi)
+        {
+            float daHoi = model.HoiMau(luongHoi);
+            if (daHoi <= 0.01f)
+                return false;
+
+            view?.KichHoatNhayHoiMau();
+            return true;
+        }
+
         public void NhanSatThuong(float satThuong, Vector3 viTriKeTanCong)
         {
             if (GameManager.Instance != null && GameManager.Instance.TrangThaiHienTai != TrangThaiGame.DangChoi)
@@ -314,7 +381,8 @@ namespace ZombieWar.Controllers
             view?.KichHoatNhayBiThuong();
             PooledVFXManager.Instance?.HienThiMauZombie(
                 transform.position + Vector3.up * 1.1f,
-                (transform.position - viTriKeTanCong).normalized);
+                (transform.position - viTriKeTanCong).normalized,
+                0.8f);
             SoundManager.Instance?.PhatPlayerBiDanh();
 
             if (model.IsDead)
@@ -323,12 +391,12 @@ namespace ZombieWar.Controllers
 
         private ZombieController TimZombieGanNhat(float banKinhToiDa)
         {
-            var danhSach = FindObjectsByType<ZombieController>();
+            var danhSach = ZombieController.ActiveZombies;
             ZombieController ganNhat = null;
             float binhPhuongGanNhat = banKinhToiDa * banKinhToiDa;
             Vector3 viTriMinh = transform.position;
 
-            for (int i = 0; i < danhSach.Length; i++)
+            for (int i = 0; i < danhSach.Count; i++)
             {
                 var z = danhSach[i];
                 if (z == null || z.IsDead) continue;

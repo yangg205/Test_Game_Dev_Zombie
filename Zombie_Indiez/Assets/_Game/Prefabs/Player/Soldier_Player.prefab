@@ -941,8 +941,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ZombieWar.Views.SoldierView
   animator: {fileID: 5272663291163902916}
   diemGanSung: {fileID: 3802604455085736647}
+  diemDeoSauLung: {fileID: 5844368724768933664}
+  diemCamTrenTay: {fileID: 6894579958077696136}
+  thoiGianRutSung: 0.24
+  thoiGianCatSung: 0.34
+  thoiGianGiuSungTrenTay: 1.25
+  bienDoVongVai: 0.34
+  anSungKhiCat: 0
   tocDoHoiGiat: 16
-  tocDoChuyenLayerBan: 8
 --- !u!114 &2617083797823829948
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -956,14 +962,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ZombieWar.Controllers.SoldierController
   model:
-    speed: 6.2
+    tocDoDiBo: 4.2
+    speed: 7.4
+    heSoTocDoKhiBan: 0.85
     tocDoXoay: 14
-    trongLucRoi: -24
+    trongLucRoi: -9.81
+    theLucToiDa: 100
+    tocDoTieuHaoTheLuc: 20
+    tocDoHoiTheLuc: 26
+    nguongHoiPhucChay: 14
+    banKinhTuNgam: 11.5
     maxHp: 100
     thoiGianBatTu: 0.45
     thoiGianHoiBom: 5
     tamNemBom: 8.5
-    doCaoQuyDaoBom: 3.2
+    doCaoQuyDaoBom: 2
   danhSachSung:
   - {fileID: 11400000, guid: 38aca4be005cb4a489cf6954c620b44e, type: 2}
   - {fileID: 11400000, guid: 390429ad721d62f448650b6ecd2d86cd, type: 2}
@@ -973,6 +986,7 @@ MonoBehaviour:
   prefabBom: {fileID: 2925096573366502866, guid: 7ecdd6abec2ec9e40b79c7f15bcf447c, type: 3}
   joystick: {fileID: 0}
   fireButton: {fileID: 0}
+  sprintButton: {fileID: 0}
   view: {fileID: 4359443622873278361}
 --- !u!1 &1003119676834057632
 GameObject:
@@ -2005,6 +2019,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 3966938235890190103}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &3784919567120642009
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5844368724768933664}
+  m_Layer: 0
+  m_Name: WeaponBackHolster
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5844368724768933664
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3784919567120642009}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.30730927, y: -0.30730927, z: 0.63683677, w: 0.6368367}
+  m_LocalPosition: {x: 0.06, y: 0.19, z: -0.02}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2930858499560951794}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3999487356575769693
 GameObject:
   m_ObjectHideFlags: 0
@@ -2641,6 +2686,37 @@ Transform:
   - {fileID: 7207797865038379851}
   m_Father: {fileID: 4523757518954011480}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &4640139846483580015
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6894579958077696136}
+  m_Layer: 0
+  m_Name: WeaponHandSocket
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6894579958077696136
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4640139846483580015}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.40767312, y: -0.6856967, z: -0.37819797, w: -0.469669}
+  m_LocalPosition: {x: 0.05, y: 0.03, z: 0.01}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6479959430029098325}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4797963529206149884
 GameObject:
   m_ObjectHideFlags: 0
@@ -3014,6 +3090,7 @@ Transform:
   - {fileID: 7092356709022593849}
   - {fileID: 151796413714341644}
   - {fileID: 7063843128958555321}
+  - {fileID: 5844368724768933664}
   m_Father: {fileID: 4604294659476053077}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5418285552439069921
@@ -3927,6 +4004,7 @@ Transform:
   - {fileID: 4523757518954011480}
   - {fileID: 6407109672814459960}
   - {fileID: 1843598046279764537}
+  - {fileID: 6894579958077696136}
   m_Father: {fileID: 4738500796999901292}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7766309156729626699

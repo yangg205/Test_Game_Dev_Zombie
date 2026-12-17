@@ -137,9 +137,9 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3899632339114345994}
   serializedVersion: 5
-  m_Mass: 1.2
-  m_LinearDamping: 0.18
-  m_AngularDamping: 0.48
+  m_Mass: 0.4
+  m_LinearDamping: 0.05
+  m_AngularDamping: 0.35
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -361,12 +361,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ce3a8d2166910ff4393610c66b093c34, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ZombieWar.Controllers.BombController
-  thoiGianChoNo: 1.15
+  thoiGianChoNo: 2
   banKinhNo: 6.8
   damageTamNo: 245
   damageRiaNo: 95
-  lucHatVang: 860
-  lucNangBom: 1.75
+  lucHatVang: 560
+  lucNangBom: 1.1
   doRungCameraNo: 0.88
 --- !u!1 &6466733417777540379
 GameObject:

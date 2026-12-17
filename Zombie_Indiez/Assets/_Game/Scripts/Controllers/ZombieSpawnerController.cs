@@ -1,14 +1,15 @@
 using System;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.Pool;
 using ZombieWar.Models;
 using ZombieWar.Services;
 
 namespace ZombieWar.Controllers
 {
     /// <summary>
-    /// [MVC - CONTROLLER SPAWNER] Sinh zombie từ 4 hướng trên lưới NavMesh với nhịp độ tăng dần trong 3 phút,
-    /// hỗ trợ gọi Boss Khổng Lồ theo chu kỳ ở Màn 2.
+    /// [MVC - CONTROLLER SPAWNER] Sinh zombie từ 6 hướng trên lưới NavMesh với nhịp độ tăng dần trong 3 phút,
+    /// sử dụng ObjectPool cho cả 3 chủng Zombie để loại bỏ Instantiate/Destroy giật khung hình trên iOS & Android.
     /// </summary>
     public class ZombieSpawnerController : MonoBehaviour
     {
@@ -41,6 +42,10 @@ namespace ZombieWar.Controllers
 
         public event Action<string> OnBossXuatHien;
 
+        private ObjectPool<ZombieController> _poolThuong;
+        private ObjectPool<ZombieController> _poolChayNhanh;
+        private ObjectPool<ZombieController> _poolBoss;
+
         private float _boDemSpawn;
         private float _boDemBoss;
         private bool _daSinhDotDau;
@@ -57,6 +62,35 @@ namespace ZombieWar.Controllers
             prefabBossKhongLo = boss;
             danhSachDiemSpawn = diemSpawn;
             batBossKhongLo = choPhepBoss;
+        }
+
+        private void Awake()
+        {
+            _poolThuong = TaoPoolZombie(prefabZombieThuong, 14, 36);
+            _poolChayNhanh = TaoPoolZombie(prefabZombieChayNhanh, 10, 28);
+            _poolBoss = TaoPoolZombie(prefabBossKhongLo, 1, 4);
+        }
+
+        private ObjectPool<ZombieController> TaoPoolZombie(ZombieController prefab, int sucChua, int toiDa)
+        {
+            if (prefab == null) return null;
+            ObjectPool<ZombieController> pool = null;
+            pool = new ObjectPool<ZombieController>(
+                createFunc: () =>
+                {
+                    var z = Instantiate(prefab, transform);
+                    z.DatThuocPool(true);
+                    z.OnSanSangThuHoi += inst => pool?.Release(inst);
+                    z.gameObject.SetActive(false);
+                    return z;
+                },
+                actionOnGet: z => z.gameObject.SetActive(true),
+                actionOnRelease: z => z.gameObject.SetActive(false),
+                actionOnDestroy: z => { if (z != null) Destroy(z.gameObject); },
+                collectionCheck: false,
+                defaultCapacity: sucChua,
+                maxSize: toiDa);
+            return pool;
         }
 
         private void Start()
@@ -81,8 +115,8 @@ namespace ZombieWar.Controllers
                 {
                     for (int i = 0; i < danhSachDiemSpawn.Length; i++)
                     {
-                        var prefab = (i % 3 == 0 && prefabZombieChayNhanh != null) ? prefabZombieChayNhanh : prefabZombieThuong;
-                        SinhTaiDiem(danhSachDiemSpawn[i], prefab, 0f);
+                        bool laRunner = (i % 3 == 0 && _poolChayNhanh != null);
+                        SinhTaiDiem(danhSachDiemSpawn[i], laRunner ? _poolChayNhanh : _poolThuong, 0f);
                     }
                 }
             }
@@ -110,7 +144,7 @@ namespace ZombieWar.Controllers
                 }
             }
 
-            if (batBossKhongLo && prefabBossKhongLo != null)
+            if (batBossKhongLo && _poolBoss != null)
             {
                 _boDemBoss -= Time.deltaTime;
                 if (_boDemBoss <= 0f)
@@ -126,19 +160,19 @@ namespace ZombieWar.Controllers
             if (danhSachDiemSpawn == null || danhSachDiemSpawn.Length == 0) return;
             Transform diem = danhSachDiemSpawn[UnityEngine.Random.Range(0, danhSachDiemSpawn.Length)];
             float tyLeChayNhanh = Mathf.Lerp(0.22f, 0.55f, cuongDo);
-            ZombieController prefab = (prefabZombieChayNhanh != null && UnityEngine.Random.value < tyLeChayNhanh)
-                ? prefabZombieChayNhanh
-                : prefabZombieThuong;
-            SinhTaiDiem(diem, prefab, cuongDo);
+            var pool = (_poolChayNhanh != null && UnityEngine.Random.value < tyLeChayNhanh)
+                ? _poolChayNhanh
+                : _poolThuong;
+            SinhTaiDiem(diem, pool, cuongDo);
         }
 
         public ZombieController SinhBossKhongLo(float cuongDo)
         {
-            if (prefabBossKhongLo == null || danhSachDiemSpawn == null || danhSachDiemSpawn.Length == 0)
+            if (_poolBoss == null || danhSachDiemSpawn == null || danhSachDiemSpawn.Length == 0)
                 return null;
 
             Transform diem = danhSachDiemSpawn[UnityEngine.Random.Range(0, danhSachDiemSpawn.Length)];
-            ZombieController boss = SinhTaiDiem(diem, prefabBossKhongLo, cuongDo);
+            ZombieController boss = SinhTaiDiem(diem, _poolBoss, cuongDo);
             if (boss != null)
             {
                 OnBossXuatHien?.Invoke("CẢNH BÁO: ZOMBIE KHỔNG LỒ XUẤT HIỆN!");
@@ -147,9 +181,9 @@ namespace ZombieWar.Controllers
             return boss;
         }
 
-        private ZombieController SinhTaiDiem(Transform diem, ZombieController prefab, float cuongDo)
+        private ZombieController SinhTaiDiem(Transform diem, ObjectPool<ZombieController> pool, float cuongDo)
         {
-            if (diem == null || prefab == null) return null;
+            if (diem == null || pool == null) return null;
 
             Vector3 doLech = new Vector3(UnityEngine.Random.Range(-2.2f, 2.2f), 0f, UnityEngine.Random.Range(-2.2f, 2.2f));
             Vector3 viTri = diem.position + doLech;
@@ -157,24 +191,19 @@ namespace ZombieWar.Controllers
             if (NavMesh.SamplePosition(viTri, out NavMeshHit hit, 8f, NavMesh.AllAreas))
                 viTri = hit.position;
 
-            ZombieController banSao = Instantiate(prefab, viTri, Quaternion.identity);
-            var rb = banSao.GetComponent<Rigidbody>();
-            if (rb != null) rb.position = viTri;
-            var agent = banSao.GetComponent<NavMeshAgent>();
-            if (agent != null && agent.enabled)
-                agent.Warp(viTri);
-
-            banSao.TangDoKhoTheoThoiGian(cuongDo);
+            ZombieController banSao = pool.Get();
+            banSao.TaiSuDungTai(viTri, cuongDo);
             return banSao;
         }
 
         private static int DemZombieDangSong()
         {
-            var tatCa = FindObjectsByType<ZombieController>();
+            var danhSach = ZombieController.ActiveZombies;
             int dem = 0;
-            for (int i = 0; i < tatCa.Length; i++)
+            for (int i = 0; i < danhSach.Count; i++)
             {
-                if (tatCa[i] != null && !tatCa[i].IsDead)
+                var z = danhSach[i];
+                if (z != null && !z.IsDead)
                     dem++;
             }
             return dem;
