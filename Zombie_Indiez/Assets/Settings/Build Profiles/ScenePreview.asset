@@ -24,7 +24,7 @@ MonoBehaviour:
   - m_enabled: 1
     m_path: Assets/_Game/Scenes/Level1_MilitaryOutpost.unity
     m_guid: 5c49bcb544def104383a86879fd37f82
-  m_HasScriptingDefines: 0
+  m_HasScriptingDefines: 1
   m_ScriptingDefines:
   - ENABLE_PIPELINE_SCENE_PREVIEW
   m_PlayerSettingsYaml:
@@ -46,7 +46,7 @@ MonoBehaviour:
         m_ExplicitNullChecks: 0
         m_ExplicitDivideByZeroChecks: 0
         m_ExplicitArrayBoundsChecks: 0
-        m_CompressionType: -1
+        m_CompressionType: 0
         m_InstallInBuildFolder: 0
         m_InsightsSettingsContainer:
           m_BuildProfileEngineDiagnosticsState: 2

@@ -69,7 +69,9 @@ namespace ZombieWar.EditorTools
                 "Assets/_Game/Materials/Textures",
                 "Assets/_Game/Materials/TerrainLayers",
                 "Assets/_Game/Animators",
-                "Assets/_Game/Data",
+                "Assets/_Game/Data/Weapons",
+                "Assets/_Game/Data/Terrains",
+                "Assets/_Game/Data/Physics",
                 "Assets/_Game/Settings",
                 "Assets/_Game/Prefabs/Player",
                 "Assets/_Game/Prefabs/Enemies",
@@ -1174,10 +1176,10 @@ namespace ZombieWar.EditorTools
         {
             string[] musicPaths =
             {
-                "Assets/Dynamic Music/Audio Files/Wasteland/Parts/Wasteland Menu Loop.wav",
-                "Assets/Dynamic Music/Audio Files/Tension/Parts/Tension Menu Loop.wav",
-                "Assets/Free Game Music Collection/Action Music/Free Action Track 1 (Loop).wav",
-                "Assets/LogLog Games/Epic Combat Music Pack - Free/3. Time For a Revenge - 157bpm - LOOP 33s.wav"
+                "Assets/_ExternalAssets/Audio/Dynamic Music/Audio Files/Wasteland/Parts/Wasteland Menu Loop.wav",
+                "Assets/_ExternalAssets/Audio/Dynamic Music/Audio Files/Tension/Parts/Tension Menu Loop.wav",
+                "Assets/_ExternalAssets/Audio/Free Game Music Collection/Action Music/Free Action Track 1 (Loop).wav",
+                "Assets/_ExternalAssets/Audio/LogLog Games/Epic Combat Music Pack - Free/3. Time For a Revenge - 157bpm - LOOP 33s.wav"
             };
 
             foreach (var p in musicPaths)
@@ -1317,8 +1319,8 @@ namespace ZombieWar.EditorTools
             EditorUtility.SetDirty(cliffMat);
 
             // Đồng bộ tông hoàng hôn ấm trầm nhẹ cho vật liệu thiên nhiên nhập về để hòa quyện 100% Art Bible
-            HarmonizeImportedMaterialTint("Assets/VertexRageStudio/LowPolyNatureEssentials/Materials/Base Material.mat", new Color(0.84f, 0.78f, 0.70f, 1f), 0.12f);
-            HarmonizeImportedMaterialTint("Assets/ithappy/Apocalypse_Free/Materials/Color.mat", new Color(0.88f, 0.83f, 0.76f, 1f), 0.14f);
+            HarmonizeImportedMaterialTint("Assets/_ExternalAssets/Models/VertexRageStudio/LowPolyNatureEssentials/Materials/Base Material.mat", new Color(0.84f, 0.78f, 0.70f, 1f), 0.12f);
+            HarmonizeImportedMaterialTint("Assets/_ExternalAssets/Models/ithappy/Apocalypse_Free/Materials/Color.mat", new Color(0.88f, 0.83f, 0.76f, 1f), 0.14f);
 
             // Tạo 4 TerrainLayer chuẩn URP cho địa hình tự nhiên
             CreateTerrainLayer("Assets/_Game/Materials/TerrainLayers/TL_WastelandDirt.terrainlayer",
@@ -2113,7 +2115,7 @@ namespace ZombieWar.EditorTools
             Object.DestroyImmediate(sgGo);
 
             // Cập nhật ScriptableObject 2 súng TẠI CHỖ để luôn giữ nguyên modelPrefab mà người dùng đã tùy chọn!
-            var arCfg = LoadOrCreateAsset<WeaponConfig>("Assets/_Game/Data/Weapon_M4Tactical.asset");
+            var arCfg = LoadOrCreateAsset<WeaponConfig>("Assets/_Game/Data/Weapons/Weapon_M4Tactical.asset");
             arCfg.tenVuKhi = "M4-TACTICAL";
             arCfg.loaiSung = "SÚNG TRƯỜNG";
             arCfg.chiSoAmThanh = 0;
@@ -2135,7 +2137,7 @@ namespace ZombieWar.EditorTools
             if (arCfg.modelPrefab == null) arCfg.modelPrefab = arPrefab;
             EditorUtility.SetDirty(arCfg);
 
-            var sgCfg = LoadOrCreateAsset<WeaponConfig>("Assets/_Game/Data/Weapon_JackHammer.asset");
+            var sgCfg = LoadOrCreateAsset<WeaponConfig>("Assets/_Game/Data/Weapons/Weapon_JackHammer.asset");
             sgCfg.tenVuKhi = "JACKHAMMER";
             sgCfg.loaiSung = "SHOTGUN";
             sgCfg.chiSoAmThanh = 1;
@@ -2158,11 +2160,11 @@ namespace ZombieWar.EditorTools
             EditorUtility.SetDirty(sgCfg);
 
             // Vật liệu vật lý thật cho Lựu đạn (nảy 1-2 nhịp đầm tay, có ma sát lăn)
-            var physMat = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>("Assets/_Game/Data/PM_GrenadeBounce.physicMaterial");
+            var physMat = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>("Assets/_Game/Data/Physics/PM_GrenadeBounce.physicMaterial");
             if (physMat == null)
             {
                 physMat = new PhysicsMaterial("PM_GrenadeBounce");
-                AssetDatabase.CreateAsset(physMat, "Assets/_Game/Data/PM_GrenadeBounce.physicMaterial");
+                AssetDatabase.CreateAsset(physMat, "Assets/_Game/Data/Physics/PM_GrenadeBounce.physicMaterial");
             }
             physMat.bounciness = 0.34f;
             physMat.dynamicFriction = 0.62f;
@@ -2422,8 +2424,8 @@ namespace ZombieWar.EditorTools
         {
             var urpSource = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_ExternalAssets/Models/Survivalist_Character/Survivalist/Prefab/URP.prefab");
             var soldierCtrl = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/_Game/Animators/SoldierAnimator.controller");
-            var arCfg = AssetDatabase.LoadAssetAtPath<WeaponConfig>("Assets/_Game/Data/Weapon_M4Tactical.asset");
-            var sgCfg = AssetDatabase.LoadAssetAtPath<WeaponConfig>("Assets/_Game/Data/Weapon_JackHammer.asset");
+            var arCfg = AssetDatabase.LoadAssetAtPath<WeaponConfig>("Assets/_Game/Data/Weapons/Weapon_M4Tactical.asset");
+            var sgCfg = AssetDatabase.LoadAssetAtPath<WeaponConfig>("Assets/_Game/Data/Weapons/Weapon_JackHammer.asset");
             var bombPrefab = AssetDatabase.LoadAssetAtPath<BombController>("Assets/_Game/Prefabs/Weapons/Bomb_FragGrenade.prefab");
 
             var root = new GameObject("Soldier_Player");
