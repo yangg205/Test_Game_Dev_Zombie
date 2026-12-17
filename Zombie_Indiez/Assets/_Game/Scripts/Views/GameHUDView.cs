@@ -26,19 +26,42 @@ namespace ZombieWar.Views
 
         [Header("Khung Vũ khí & Đạn + Cụm nút chiến đấu")]
         [SerializeField] private UnityEngine.UI.Button nutDoiSung;
+        [SerializeField] private UnityEngine.UI.Image iconSungHud;
         [SerializeField] private TextMeshProUGUI textTenSung;
         [SerializeField] private TextMeshProUGUI textMaSung;
         [SerializeField] private TextMeshProUGUI textDan;
         [SerializeField] private UnityEngine.UI.Image thanhNapDanFill;
         [SerializeField] private UnityEngine.UI.Button nutNapDan;
         [SerializeField] private UnityEngine.UI.Button nutNemBom;
+        [SerializeField] private BombThrowButton nutNemBomKeo;
         [SerializeField] private UnityEngine.UI.Image anhHoiBomOverlay;
         [SerializeField] private TextMeshProUGUI textTrangThaiBom;
 
-        [Header("Hiệu ứng phản hồi trên màn hình")]
+        [Header("Hiệu ứng phản hồi & Cảnh báo vùng bom nổ")]
         [SerializeField] private UnityEngine.UI.Image vienDoBiThuong;
         [SerializeField] private RectTransform khungThongBaoWave;
         [SerializeField] private TextMeshProUGUI textThongBaoWave;
+        [SerializeField] private GameObject khungCanhBaoBom;
+        [SerializeField] private TextMeshProUGUI textCanhBaoBom;
+
+        [Header("Popup Hướng dẫn chơi & Giai đoạn Chuẩn bị 30s")]
+        [SerializeField] private GameObject panelHuongDan;
+        [SerializeField] private UnityEngine.UI.Button nutDongHuongDan;
+        [SerializeField] private GameObject khungChuanBi;
+        [SerializeField] private TextMeshProUGUI textChuanBi;
+        [SerializeField] private UnityEngine.UI.Button nutSanSangChienDau;
+
+        [Header("Nút chỉnh FPS (30 / 45 / 60) ở Menu & Tạm dừng")]
+        [SerializeField] private UnityEngine.UI.Button nutChinhFpsMenu;
+        [SerializeField] private TextMeshProUGUI textFpsMenu;
+        [SerializeField] private UnityEngine.UI.Button nutChinhFpsTamDung;
+        [SerializeField] private TextMeshProUGUI textFpsTamDung;
+
+        [Header("Giao diện Kho Vũ Khí, Inventory & Nút Tự Ngắm Zombie")]
+        [SerializeField] private WeaponInventoryUIView inventoryView;
+        [SerializeField] private UnityEngine.UI.Button nutTuDongNgam;
+        [SerializeField] private UnityEngine.UI.Image nenNutTuDongNgam;
+        [SerializeField] private TextMeshProUGUI textTuDongNgam;
 
         [Header("Các màn hình Menu / Tạm dừng / Kết thúc")]
         [SerializeField] private GameObject lopHudKhiChoi;
@@ -51,6 +74,7 @@ namespace ZombieWar.Views
         [SerializeField] private TextMeshProUGUI textNutAmThanh;
         [SerializeField] private UnityEngine.UI.Button nutBatTatNhacMenu;
         [SerializeField] private TextMeshProUGUI textNutNhacMenu;
+        [SerializeField] private UnityEngine.UI.Button nutThoatGameMenu;
 
         [SerializeField] private GameObject panelTamDung;
         [SerializeField] private UnityEngine.UI.Button nutTiepTuc;
@@ -59,6 +83,7 @@ namespace ZombieWar.Views
         [SerializeField] private TextMeshProUGUI textAmThanhKhiTamDung;
         [SerializeField] private UnityEngine.UI.Button nutNhacKhiTamDung;
         [SerializeField] private TextMeshProUGUI textNhacKhiTamDung;
+        [SerializeField] private UnityEngine.UI.Button nutThoatGameTamDung;
 
         [SerializeField] private GameObject panelKetThuc;
         [SerializeField] private TextMeshProUGUI textTieuDeKetThuc;
@@ -74,16 +99,27 @@ namespace ZombieWar.Views
         public event Action OnBamTiepTuc;
         public event Action OnBamChoiLai;
         public event Action OnBamManKeTiep;
+        public event Action OnBamThoatGame;
         public event Action OnBamBatTatAmThanh;
         public event Action OnBamBatTatNhacNen;
+        public event Action OnBamChinhFps;
+        public event Action OnBamSanSangChienDau;
+        public event Action OnBamTuDongNgam;
         public event Action OnBamDoiSung;
         public event Action OnBamNapDan;
         public event Action OnBamNemBom;
+        public event Action<Vector2, float> OnDangKeoNgamBom;
+        public event Action<Vector2, float> OnThaNemBomTheoNgam;
+        public event Action OnHuyKeoNgamBom;
+        public event Action OnBamDongHuongDan;
 
         private Coroutine _tweenHp;
         private Coroutine _tweenVienManHinh;
         private Coroutine _tweenThongBao;
         private float _tiLeHpHienThi = 1f;
+        private string _nhanThoiDiemNgayDem = "BAN NGÀY";
+
+        public WeaponInventoryUIView InventoryView => inventoryView;
 
         public void GanThamChieuUI(
             UnityEngine.UI.Image hpFill, TextMeshProUGUI hpTxt, TextMeshProUGUI dongHoTxt, TextMeshProUGUI waveTxt,
@@ -162,6 +198,58 @@ namespace ZombieWar.Views
             thanhTheLucFill = theLucFill;
         }
 
+        public void GanThamChieuBomVaHuongDan(
+            BombThrowButton bomKeoBtn,
+            GameObject canhBaoBomGo,
+            TextMeshProUGUI canhBaoBomTxt,
+            GameObject huongDanPanel,
+            UnityEngine.UI.Button dongHuongDanBtn)
+        {
+            nutNemBomKeo = bomKeoBtn;
+            khungCanhBaoBom = canhBaoBomGo;
+            textCanhBaoBom = canhBaoBomTxt;
+            panelHuongDan = huongDanPanel;
+            nutDongHuongDan = dongHuongDanBtn;
+        }
+
+        public void GanThamChieuFpsChuanBiVaInventory(
+            UnityEngine.UI.Button fpsMenuBtn,
+            TextMeshProUGUI fpsMenuTxt,
+            UnityEngine.UI.Button fpsPauseBtn,
+            TextMeshProUGUI fpsPauseTxt,
+            GameObject chuanBiGo,
+            TextMeshProUGUI chuanBiTxt,
+            UnityEngine.UI.Button chienDauBtn,
+            WeaponInventoryUIView invView)
+        {
+            nutChinhFpsMenu = fpsMenuBtn;
+            textFpsMenu = fpsMenuTxt;
+            nutChinhFpsTamDung = fpsPauseBtn;
+            textFpsTamDung = fpsPauseTxt;
+            khungChuanBi = chuanBiGo;
+            textChuanBi = chuanBiTxt;
+            nutSanSangChienDau = chienDauBtn;
+            inventoryView = invView;
+        }
+
+        public void GanIconSungHud(UnityEngine.UI.Image iconSung)
+        {
+            iconSungHud = iconSung;
+        }
+
+        public void GanThamChieuTuNgam(UnityEngine.UI.Button btn, UnityEngine.UI.Image bg, TextMeshProUGUI txt)
+        {
+            nutTuDongNgam = btn;
+            nenNutTuDongNgam = bg;
+            textTuDongNgam = txt;
+        }
+
+        public void GanThamChieuNutThoat(UnityEngine.UI.Button thoatMenuBtn, UnityEngine.UI.Button thoatTamDungBtn)
+        {
+            nutThoatGameMenu = thoatMenuBtn;
+            nutThoatGameTamDung = thoatTamDungBtn;
+        }
+
         private void Awake()
         {
             if (vienDoBiThuong != null)
@@ -173,6 +261,12 @@ namespace ZombieWar.Views
 
             if (khungThongBaoWave != null)
                 khungThongBaoWave.gameObject.SetActive(false);
+            if (khungCanhBaoBom != null)
+                khungCanhBaoBom.SetActive(false);
+            if (panelHuongDan != null)
+                panelHuongDan.SetActive(false);
+            if (khungChuanBi != null)
+                khungChuanBi.SetActive(false);
 
             GanSuKienNutBam();
         }
@@ -181,19 +275,56 @@ namespace ZombieWar.Views
         {
             if (nutDoiSung != null) nutDoiSung.onClick.AddListener(() => OnBamDoiSung?.Invoke());
             if (nutNapDan != null) nutNapDan.onClick.AddListener(() => OnBamNapDan?.Invoke());
-            if (nutNemBom != null) nutNemBom.onClick.AddListener(() => OnBamNemBom?.Invoke());
+            if (nutNemBomKeo != null)
+            {
+                nutNemBomKeo.OnBamNemNhanh += () => OnBamNemBom?.Invoke();
+                nutNemBomKeo.OnDangKeoNgam += (h, l) => OnDangKeoNgamBom?.Invoke(h, l);
+                nutNemBomKeo.OnThaNemTheoNgam += (h, l) => OnThaNemBomTheoNgam?.Invoke(h, l);
+                nutNemBomKeo.OnHuyKeoNgam += () => OnHuyKeoNgamBom?.Invoke();
+            }
+            else if (nutNemBom != null)
+            {
+                nutNemBom.onClick.AddListener(() => OnBamNemBom?.Invoke());
+            }
+            if (nutDongHuongDan != null) nutDongHuongDan.onClick.AddListener(() => OnBamDongHuongDan?.Invoke());
             if (nutTamDung != null) nutTamDung.onClick.AddListener(() => OnBamTamDung?.Invoke());
             if (nutBatDauChoi != null) nutBatDauChoi.onClick.AddListener(() => OnBamBatDau?.Invoke());
             if (nutChonMan1 != null) nutChonMan1.onClick.AddListener(() => OnBamChonMan1?.Invoke());
             if (nutChonMan2 != null) nutChonMan2.onClick.AddListener(() => OnBamChonMan2?.Invoke());
             if (nutBatTatAmThanh != null) nutBatTatAmThanh.onClick.AddListener(() => OnBamBatTatAmThanh?.Invoke());
             if (nutBatTatNhacMenu != null) nutBatTatNhacMenu.onClick.AddListener(() => OnBamBatTatNhacNen?.Invoke());
+            if (nutThoatGameMenu != null) nutThoatGameMenu.onClick.AddListener(() => OnBamThoatGame?.Invoke());
+            if (nutThoatGameTamDung != null) nutThoatGameTamDung.onClick.AddListener(() => OnBamThoatGame?.Invoke());
+            if (nutChinhFpsMenu != null) nutChinhFpsMenu.onClick.AddListener(() => OnBamChinhFps?.Invoke());
+            if (nutChinhFpsTamDung != null) nutChinhFpsTamDung.onClick.AddListener(() => OnBamChinhFps?.Invoke());
+            if (nutSanSangChienDau != null) nutSanSangChienDau.onClick.AddListener(() => OnBamSanSangChienDau?.Invoke());
+            if (nutTuDongNgam != null) nutTuDongNgam.onClick.AddListener(() => OnBamTuDongNgam?.Invoke());
             if (nutTiepTuc != null) nutTiepTuc.onClick.AddListener(() => OnBamTiepTuc?.Invoke());
             if (nutChoiLaiKhiTamDung != null) nutChoiLaiKhiTamDung.onClick.AddListener(() => OnBamChoiLai?.Invoke());
             if (nutAmThanhKhiTamDung != null) nutAmThanhKhiTamDung.onClick.AddListener(() => OnBamBatTatAmThanh?.Invoke());
             if (nutNhacKhiTamDung != null) nutNhacKhiTamDung.onClick.AddListener(() => OnBamBatTatNhacNen?.Invoke());
             if (nutChoiLaiKetThuc != null) nutChoiLaiKetThuc.onClick.AddListener(() => OnBamChoiLai?.Invoke());
             if (nutManKeTiep != null) nutManKeTiep.onClick.AddListener(() => OnBamManKeTiep?.Invoke());
+        }
+
+        public void HienThiHuongDan(bool hien)
+        {
+            if (panelHuongDan != null)
+                panelHuongDan.SetActive(hien);
+            if (hien && panelMenuChinh != null)
+                panelMenuChinh.SetActive(false);
+        }
+
+        public void CapNhatCanhBaoBomNo(bool trongVungNguyHiem, float thoiGianConLai)
+        {
+            if (khungCanhBaoBom != null)
+                khungCanhBaoBom.SetActive(trongVungNguyHiem);
+            if (trongVungNguyHiem && textCanhBaoBom != null)
+            {
+                textCanhBaoBom.text = $"NGUY HIỂM — CHẠY KHỎI VÙNG BOM NỔ! ({thoiGianConLai:F1}s)";
+                float nhay = 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 16f);
+                textCanhBaoBom.color = Color.Lerp(ZombieWarPalette.BloodHoverRed, ZombieWarPalette.TextPrimary, nhay * 0.45f);
+            }
         }
 
         public void HienThiTenManChoi(string tenMan)
@@ -204,12 +335,21 @@ namespace ZombieWar.Views
 
         public void HienThiTrangThai(TrangThaiGame trangThai, GameModel model)
         {
+            bool hienHud = trangThai == TrangThaiGame.DangChoi || trangThai == TrangThaiGame.ChuanBi || trangThai == TrangThaiGame.TamDung;
             if (lopHudKhiChoi != null)
-                lopHudKhiChoi.SetActive(trangThai == TrangThaiGame.DangChoi || trangThai == TrangThaiGame.TamDung);
+                lopHudKhiChoi.SetActive(hienHud);
             if (panelMenuChinh != null)
                 panelMenuChinh.SetActive(trangThai == TrangThaiGame.SanSang);
             if (panelTamDung != null)
                 panelTamDung.SetActive(trangThai == TrangThaiGame.TamDung);
+            if (khungChuanBi != null)
+                khungChuanBi.SetActive(trangThai == TrangThaiGame.ChuanBi);
+            if (trangThai != TrangThaiGame.SanSang && panelHuongDan != null)
+                panelHuongDan.SetActive(false);
+            if (trangThai != TrangThaiGame.DangChoi && khungCanhBaoBom != null)
+                khungCanhBaoBom.SetActive(false);
+            if (trangThai != TrangThaiGame.ChuanBi && inventoryView != null)
+                inventoryView.HienThiKhoVuKhi(false);
 
             bool daKetThuc = trangThai == TrangThaiGame.ChienThang || trangThai == TrangThaiGame.ThatBai;
             if (panelKetThuc != null)
@@ -251,7 +391,55 @@ namespace ZombieWar.Views
             if (textDongHo != null)
                 textDongHo.text = $"{phut:00}:{giay:00}";
             if (textWave != null)
-                textWave.text = $"ĐỢT {waveHienTai} / 6";
+                textWave.text = $"ĐỢT {waveHienTai}/6 • {_nhanThoiDiemNgayDem}";
+        }
+
+        public void CapNhatThoiDiemNgayDem(string nhanThoiDiem, int waveHienTai)
+        {
+            _nhanThoiDiemNgayDem = nhanThoiDiem;
+            if (textWave != null)
+            {
+                textWave.text = $"ĐỢT {waveHienTai}/6 • {_nhanThoiDiemNgayDem}";
+                textWave.color = nhanThoiDiem == "BAN ĐÊM"
+                    ? new Color(1.0f, 0.34f, 0.34f, 1f)
+                    : ZombieWarPalette.AccentAmber;
+            }
+        }
+
+        public void CapNhatDemNguocChuanBi(float giayConLai)
+        {
+            int g = Mathf.CeilToInt(Mathf.Max(0f, giayConLai));
+            if (textDongHo != null)
+                textDongHo.text = $"00:{g:00}";
+            if (textWave != null)
+            {
+                textWave.text = "CHUẨN BỊ SÚNG";
+                textWave.color = new Color(0.28f, 0.96f, 0.56f, 1f);
+            }
+            if (textChuanBi != null)
+                textChuanBi.text = $"ĐI VÀO VÙNG XANH CHỌN SÚNG  •  TỰ CHIẾN ĐẤU SAU {g}s";
+        }
+
+        public void CapNhatTrangThaiFps(int fps)
+        {
+            string nhan = $"FPS: {fps}";
+            if (textFpsMenu != null) textFpsMenu.text = nhan;
+            if (textFpsTamDung != null) textFpsTamDung.text = nhan;
+        }
+
+        public void CapNhatTrangThaiTuNgam(bool dangBat)
+        {
+            if (textTuDongNgam != null)
+            {
+                textTuDongNgam.text = dangBat ? "TỰ NGẮM: BẬT" : "TỰ NGẮM: TẮT";
+                textTuDongNgam.color = dangBat ? ZombieWarPalette.TextPrimary : ZombieWarPalette.TextSecondary;
+            }
+            if (nenNutTuDongNgam != null)
+            {
+                nenNutTuDongNgam.color = dangBat
+                    ? new Color(1.0f, 0.42f, 0.42f, 0.96f)
+                    : new Color(0.72f, 0.72f, 0.72f, 0.88f);
+            }
         }
 
         public void CapNhatKillVaDiem(int soKill, int score)
@@ -284,11 +472,25 @@ namespace ZombieWar.Views
             if (thanhMauFill != null)
             {
                 thanhMauFill.fillAmount = tiLe;
-                thanhMauFill.color = tiLe > 0.5f ? ZombieWarPalette.HealthGreen
-                                   : (tiLe > 0.25f ? ZombieWarPalette.HealthWarn : ZombieWarPalette.DangerRed);
+                // Thanh máu Bloodlines đã có sẵn họa tiết đỏ máu rách (Progress_Bar_Rectangle_full_v2):
+                // giữ nguyên Color.white để đỏ máu sắc nét, tránh nhân màu xanh lá làm xỉn bùn!
+                bool laSpriteDoSan = thanhMauFill.sprite != null && thanhMauFill.sprite.name.Contains("Progress_Bar");
+                if (laSpriteDoSan)
+                {
+                    thanhMauFill.color = tiLe > 0.5f ? Color.white
+                                       : (tiLe > 0.25f ? new Color(1f, 0.78f, 0.55f, 1f) : new Color(1f, 0.42f, 0.42f, 1f));
+                }
+                else
+                {
+                    thanhMauFill.color = tiLe > 0.5f ? ZombieWarPalette.HealthGreen
+                                       : (tiLe > 0.25f ? ZombieWarPalette.HealthWarn : ZombieWarPalette.DangerRed);
+                }
             }
             if (textMau != null)
+            {
                 textMau.text = $"HP {Mathf.CeilToInt(hpHienTai)} / {Mathf.CeilToInt(maxHp)}";
+                textMau.color = tiLe <= 0.25f ? ZombieWarPalette.BloodHoverRed : ZombieWarPalette.TextPrimary;
+            }
         }
 
         public void CapNhatTheLuc(float theLucHienTai, float maxTheLuc, bool dangChay)
@@ -326,7 +528,13 @@ namespace ZombieWar.Views
         {
             if (vuKhi == null) return;
             if (textTenSung != null) textTenSung.text = vuKhi.tenVuKhi;
-            if (textMaSung != null) textMaSung.text = $"{chiSo + 1}/2  •  {vuKhi.loaiSung}";
+            if (textMaSung != null) textMaSung.text = $"{chiSo + 1}/2  •  {vuKhi.loaiSung}  •  {vuKhi.NhanKhoiLuong}";
+            if (iconSungHud != null && vuKhi.iconVuKhi != null)
+            {
+                iconSungHud.sprite = vuKhi.iconVuKhi;
+                iconSungHud.color = Color.white;
+                iconSungHud.preserveAspect = true;
+            }
         }
 
         public void CapNhatDan(int danHienTai, int bangDanToiDa, bool dangNap, float tienDoNap01)
@@ -335,14 +543,14 @@ namespace ZombieWar.Views
             {
                 if (dangNap)
                 {
-                    textDan.fontSize = 17f;
+                    textDan.fontSize = 20f;
                     textDan.text = "ĐANG NẠP...";
                     textDan.color = ZombieWarPalette.AccentAmber;
                 }
                 else
                 {
-                    textDan.fontSize = 25f;
-                    textDan.text = $"{danHienTai} / {bangDanToiDa}";
+                    textDan.fontSize = 33f;
+                    textDan.text = $"{danHienTai} / \u221E";
                     float tiLe = bangDanToiDa > 0 ? (float)danHienTai / bangDanToiDa : 1f;
                     textDan.color = tiLe <= 0.25f ? ZombieWarPalette.DangerRed : ZombieWarPalette.TextPrimary;
                 }
@@ -370,12 +578,15 @@ namespace ZombieWar.Views
         public void CapNhatHoiBom(float conLai, float tongThoiGian)
         {
             float tiLe = tongThoiGian > 0.01f ? Mathf.Clamp01(conLai / tongThoiGian) : 0f;
+            bool sanSang = conLai <= 0.05f;
             if (anhHoiBomOverlay != null)
                 anhHoiBomOverlay.fillAmount = tiLe;
-            if (textTrangThaiBom != null)
-                textTrangThaiBom.text = conLai > 0.05f ? $"{conLai:F1}s" : "BOM";
+            if (textTrangThaiBom != null && (nutNemBomKeo == null || !nutNemBomKeo.DangKeoNgam))
+                textTrangThaiBom.text = !sanSang ? $"{conLai:F1}s" : "BOM";
             if (nutNemBom != null)
-                nutNemBom.interactable = conLai <= 0.05f;
+                nutNemBom.interactable = sanSang;
+            if (nutNemBomKeo != null)
+                nutNemBomKeo.DatTrangThaiSanSang(sanSang);
         }
 
         public void CapNhatTrangThaiAmThanh(bool dangTatTieng)
@@ -398,14 +609,45 @@ namespace ZombieWar.Views
             textThongBaoWave.text = noiDung;
             textThongBaoWave.color = mauNhan;
             if (_tweenThongBao != null) StopCoroutine(_tweenThongBao);
-            _tweenThongBao = StartCoroutine(ChayHieuUngThongBao());
+            _tweenThongBao = StartCoroutine(ChayHieuUngThongBao(1.55f, false));
         }
 
-        private IEnumerator ChayHieuUngThongBao()
+        /// <summary>
+        /// Hiển thị thanh cảnh báo nhấp nháy khẩn cấp kéo dài 3 giây khớp hoàn toàn với tiếng còi báo động zombie tăng trưởng.
+        /// </summary>
+        public void HienThiCanhBaoDotTangTruong(string noiDung, float thoiLuongGiay = 3.0f)
+        {
+            if (khungThongBaoWave == null || textThongBaoWave == null) return;
+            textThongBaoWave.text = noiDung;
+            textThongBaoWave.color = ZombieWarPalette.BloodHoverRed;
+            if (_tweenThongBao != null) StopCoroutine(_tweenThongBao);
+            _tweenThongBao = StartCoroutine(ChayHieuUngThongBao(thoiLuongGiay, true));
+        }
+
+        private IEnumerator ChayHieuUngThongBao(float thoiGianGiu, bool nhapNhayKhanCap)
         {
             khungThongBaoWave.gameObject.SetActive(true);
-            yield return Ease.Tween(0.22f, t => khungThongBaoWave.localScale = Vector3.one * Mathf.Lerp(0.92f, 1f, t), Ease.OutCubic, true);
-            yield return new WaitForSecondsRealtime(1.55f);
+            yield return Ease.Tween(0.20f, t => khungThongBaoWave.localScale = Vector3.one * Mathf.Lerp(0.92f, 1.02f, t), Ease.OutCubic, true);
+
+            if (nhapNhayKhanCap)
+            {
+                float daChay = 0f;
+                float tongGiu = Mathf.Max(0.4f, thoiGianGiu - 0.38f);
+                while (daChay < tongGiu)
+                {
+                    daChay += Time.unscaledDeltaTime;
+                    float nhay = 0.5f + 0.5f * Mathf.Sin(daChay * 14f);
+                    if (textThongBaoWave != null)
+                        textThongBaoWave.color = Color.Lerp(ZombieWarPalette.BloodHoverRed, ZombieWarPalette.TextPrimary, nhay * 0.55f);
+                    khungThongBaoWave.localScale = Vector3.one * (1.0f + 0.03f * nhay);
+                    yield return null;
+                }
+            }
+            else
+            {
+                yield return new WaitForSecondsRealtime(thoiGianGiu);
+            }
+
             yield return Ease.Tween(0.18f, t => khungThongBaoWave.localScale = Vector3.one * Mathf.Lerp(1f, 0.92f, t), Ease.OutCubic, true);
             khungThongBaoWave.gameObject.SetActive(false);
         }
