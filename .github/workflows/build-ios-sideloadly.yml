@@ -1,0 +1,160 @@
+name: Build iOS Unsigned IPA (Sideloadly)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Tên tag GitHub Release chứa file Build_iOS.zip (vd: ios-v1)"
+        required: true
+        type: string
+        default: "ios-v1"
+      zip_filename:
+        description: "Tên file zip đính kèm trong Release (để trống = tự lấy file .zip đầu tiên)"
+        required: false
+        type: string
+        default: ""
+      ipa_name:
+        description: "Tên file .ipa đầu ra (không cần đuôi .ipa)"
+        required: false
+        type: string
+        default: "Zombie_Indiez_iOS"
+
+permissions:
+  contents: write
+
+jobs:
+  build-unsigned-ipa:
+    name: Compile Xcode Project -> Unsigned IPA (macOS)
+    runs-on: macos-latest
+
+    steps:
+      - name: Kiểm tra phiên bản Xcode trên runner macOS
+        run: |
+          xcodebuild -version
+          ls -la /Applications | grep -i xcode || true
+
+      - name: Tải Build_iOS.zip từ GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          ZIP_NAME: ${{ inputs.zip_filename }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ios_work/download" "$RUNNER_TEMP/ios_work/src"
+          if [ -n "$ZIP_NAME" ]; then
+            gh release download "$RELEASE_TAG" \
+              --repo "${{ github.repository }}" \
+              --pattern "$ZIP_NAME" \
+              --dir "$RUNNER_TEMP/ios_work/download"
+          else
+            gh release download "$RELEASE_TAG" \
+              --repo "${{ github.repository }}" \
+              --pattern "*.zip" \
+              --dir "$RUNNER_TEMP/ios_work/download"
+          fi
+          ls -lh "$RUNNER_TEMP/ios_work/download"
+          ZIP_FILE=$(find "$RUNNER_TEMP/ios_work/download" -maxdepth 1 -name "*.zip" | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "❌ Không tìm thấy file .zip trong Release tag '$RELEASE_TAG'!"
+            exit 1
+          fi
+          echo "Giải nén: $ZIP_FILE"
+          unzip -q "$ZIP_FILE" -d "$RUNNER_TEMP/ios_work/src"
+
+      - name: Tìm Unity-iPhone.xcodeproj & cấp quyền thực thi script (fix zip từ Windows)
+        id: locate
+        run: |
+          XCODE_PROJ=$(find "$RUNNER_TEMP/ios_work/src" -maxdepth 4 -name "Unity-iPhone.xcodeproj" | head -n 1)
+          if [ -z "$XCODE_PROJ" ]; then
+            echo "❌ Không tìm thấy Unity-iPhone.xcodeproj trong file zip!"
+            find "$RUNNER_TEMP/ios_work/src" -maxdepth 3
+            exit 1
+          fi
+          XCODE_DIR=$(dirname "$XCODE_PROJ")
+          echo "xcode_dir=$XCODE_DIR" >> "$GITHUB_OUTPUT"
+          echo "xcode_proj=$XCODE_PROJ" >> "$GITHUB_OUTPUT"
+          echo "✅ Tìm thấy Xcode project tại: $XCODE_PROJ"
+
+          # Khi nén thư mục Build_iOS trên Windows, các file .sh và MapFileParser mất quyền +x trên macOS
+          find "$XCODE_DIR" -type f \( -name "*.sh" -o -name "MapFileParser*" -o -name "usymtool*" \) -exec chmod +x {} +
+
+          # Nếu dự án có CocoaPods (Podfile), tự chạy pod install
+          if [ -f "$XCODE_DIR/Podfile" ]; then
+            echo "Phát hiện Podfile -> chạy pod install..."
+            (cd "$XCODE_DIR" && pod install)
+            XCODE_WS=$(find "$XCODE_DIR" -maxdepth 1 -name "*.xcworkspace" | head -n 1)
+            if [ -n "$XCODE_WS" ]; then
+              echo "xcode_ws=$XCODE_WS" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Biên dịch Release cho iPhone thật (ARM64 — Unsigned cho Sideloadly)
+        env:
+          XCODE_DIR: ${{ steps.locate.outputs.xcode_dir }}
+          XCODE_PROJ: ${{ steps.locate.outputs.xcode_proj }}
+          XCODE_WS: ${{ steps.locate.outputs.xcode_ws }}
+        run: |
+          DERIVED_DIR="$RUNNER_TEMP/ios_work/derived"
+          mkdir -p "$DERIVED_DIR"
+
+          if [ -n "$XCODE_WS" ]; then
+            BUILD_TARGET_ARGS=(-workspace "$XCODE_WS")
+          else
+            BUILD_TARGET_ARGS=(-project "$XCODE_PROJ")
+          fi
+
+          xcodebuild \
+            "${BUILD_TARGET_ARGS[@]}" \
+            -scheme "Unity-iPhone" \
+            -configuration Release \
+            -sdk iphoneos \
+            -arch arm64 \
+            -derivedDataPath "$DERIVED_DIR" \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            ENABLE_BITCODE=NO \
+            DEVELOPMENT_TEAM="" \
+            clean build
+
+      - name: Đóng gói thành file .ipa cho Sideloadly
+        id: package
+        env:
+          IPA_NAME: ${{ inputs.ipa_name }}
+        run: |
+          PRODUCTS_DIR="$RUNNER_TEMP/ios_work/derived/Build/Products/Release-iphoneos"
+          APP_PATH=$(find "$PRODUCTS_DIR" -maxdepth 1 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "❌ Không tìm thấy file .app sau khi build!"
+            ls -la "$PRODUCTS_DIR" || true
+            exit 1
+          fi
+
+          STAGE_DIR="$RUNNER_TEMP/ios_work/stage"
+          OUT_DIR="$RUNNER_TEMP/ios_work/out"
+          mkdir -p "$STAGE_DIR/Payload" "$OUT_DIR"
+
+          cp -R "$APP_PATH" "$STAGE_DIR/Payload/"
+          IPA_FILE="$OUT_DIR/${IPA_NAME}.ipa"
+
+          (cd "$STAGE_DIR" && zip -q -r -y "$IPA_FILE" Payload)
+          ls -lh "$IPA_FILE"
+          echo "ipa_file=$IPA_FILE" >> "$GITHUB_OUTPUT"
+
+      - name: Upload file .ipa lên GitHub Actions Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.ipa_name }}-ipa
+          path: ${{ steps.package.outputs.ipa_file }}
+          retention-days: 14
+
+      - name: Đính kèm file .ipa ngược lại lên GitHub Release để tải 1-click
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          IPA_FILE: ${{ steps.package.outputs.ipa_file }}
+        run: |
+          gh release upload "$RELEASE_TAG" "$IPA_FILE" \
+            --repo "${{ github.repository }}" \
+            --clobber
+          echo "✅ Đã tải lên thành công! Bạn có thể tải file .ipa trực tiếp ở trang Release '$RELEASE_TAG' hoặc mục Artifacts."
