@@ -333,6 +333,11 @@ namespace ZombieWar.Views
                 textTenManChoi.text = tenMan;
         }
 
+        public void DatLaiNutBomKhiTamDung()
+        {
+            nutNemBomKeo?.HuyThaoTac();
+        }
+
         public void HienThiTrangThai(TrangThaiGame trangThai, GameModel model)
         {
             bool hienHud = trangThai == TrangThaiGame.DangChoi || trangThai == TrangThaiGame.ChuanBi || trangThai == TrangThaiGame.TamDung;
@@ -341,7 +346,12 @@ namespace ZombieWar.Views
             if (panelMenuChinh != null)
                 panelMenuChinh.SetActive(trangThai == TrangThaiGame.SanSang);
             if (panelTamDung != null)
-                panelTamDung.SetActive(trangThai == TrangThaiGame.TamDung);
+            {
+                bool dangTamDung = trangThai == TrangThaiGame.TamDung;
+                panelTamDung.SetActive(dangTamDung);
+                if (dangTamDung)
+                    panelTamDung.transform.SetAsLastSibling();
+            }
             if (khungChuanBi != null)
                 khungChuanBi.SetActive(trangThai == TrangThaiGame.ChuanBi);
             if (trangThai != TrangThaiGame.SanSang && panelHuongDan != null)

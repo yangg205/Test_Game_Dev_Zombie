@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using ZombieWar.Models;
 using ZombieWar.Services;
@@ -50,6 +51,7 @@ namespace ZombieWar.Controllers
         private int _waveHienThiCu = -1;
         private float _deltaTimeMuot = 1f / 60f;
         private TrangThaiGame _trangThaiTruocTamDung = TrangThaiGame.DangChoi;
+        private bool _dangTiepTucTuTamDung;
         private float _thoiDiemCoiBaoDongCuoi = -20f;
 
         public GameModel Model => gameModel;
@@ -130,6 +132,16 @@ namespace ZombieWar.Controllers
             float dtUnscaled = Time.unscaledDeltaTime;
             if (dtUnscaled > 0.0005f && dtUnscaled < 0.5f)
                 _deltaTimeMuot += (dtUnscaled - _deltaTimeMuot) * 0.1f;
+
+            // Phím tắt Pause / Tiếp tục (Escape hoặc P trên PC, nút Back trên Android)
+            var kb = Keyboard.current;
+            if (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.pKey.wasPressedThisFrame))
+            {
+                if (gameModel.TrangThai == TrangThaiGame.DangChoi || gameModel.TrangThai == TrangThaiGame.ChuanBi)
+                    TamDung();
+                else if (gameModel.TrangThai == TrangThaiGame.TamDung)
+                    TiepTuc();
+            }
 
             // Giai đoạn Chuẩn bị 30 giây chọn súng: đếm ngược và tự động bắt đầu chiến đấu khi hết giờ
             if (gameModel.TrangThai == TrangThaiGame.ChuanBi)
@@ -225,7 +237,7 @@ namespace ZombieWar.Controllers
                 hudView.OnBamChonMan1 += ChonMan1;
                 hudView.OnBamChonMan2 += ChonMan2;
                 hudView.OnBamTamDung += ChuyenTamDung;
-                hudView.OnBamTiepTuc += ChuyenTamDung;
+                hudView.OnBamTiepTuc += TiepTuc;
                 hudView.OnBamChoiLai += ChoiLaiMan;
                 hudView.OnBamManKeTiep += ChuyenManKeTiep;
                 hudView.OnBamThoatGame += ThoatGame;
@@ -288,7 +300,7 @@ namespace ZombieWar.Controllers
                 hudView.OnBamChonMan1 -= ChonMan1;
                 hudView.OnBamChonMan2 -= ChonMan2;
                 hudView.OnBamTamDung -= ChuyenTamDung;
-                hudView.OnBamTiepTuc -= ChuyenTamDung;
+                hudView.OnBamTiepTuc -= TiepTuc;
                 hudView.OnBamChoiLai -= ChoiLaiMan;
                 hudView.OnBamManKeTiep -= ChuyenManKeTiep;
                 hudView.OnBamThoatGame -= ThoatGame;
@@ -411,20 +423,49 @@ namespace ZombieWar.Controllers
             gameModel.DatTrangThai(TrangThaiGame.DangChoi);
         }
 
+        /// <summary>
+        /// Tạm dừng trận đấu (đóng băng thời gian, nhả nút cảm ứng đang giữ, giảm nhạc nền và hiện bảng Tạm dừng).
+        /// </summary>
+        public void TamDung()
+        {
+            if (gameModel.TrangThai != TrangThaiGame.DangChoi && gameModel.TrangThai != TrangThaiGame.ChuanBi)
+                return;
+
+            SoundManager.Instance?.PhatClickUI();
+            _trangThaiTruocTamDung = gameModel.TrangThai;
+            _dangTiepTucTuTamDung = false;
+            Time.timeScale = 0f;
+            soldierController?.DatLaiDieuKhienCamUng();
+            hudView?.DatLaiNutBomKhiTamDung();
+            gameModel.DatTrangThai(TrangThaiGame.TamDung);
+        }
+
+        /// <summary>
+        /// Ngưng tạm dừng và tiếp tục trận đấu đúng thời điểm trước khi Pause (không reset đồng hồ hay phát lại banner đầu trận).
+        /// </summary>
+        public void TiepTuc()
+        {
+            if (gameModel.TrangThai != TrangThaiGame.TamDung)
+                return;
+
+            SoundManager.Instance?.PhatClickUI();
+            _dangTiepTucTuTamDung = true;
+            Time.timeScale = 1f;
+            gameModel.DatTrangThai(_trangThaiTruocTamDung);
+        }
+
         public void ChuyenTamDung()
         {
-            SoundManager.Instance?.PhatClickUI();
-            if (gameModel.TrangThai == TrangThaiGame.DangChoi || gameModel.TrangThai == TrangThaiGame.ChuanBi)
-            {
-                _trangThaiTruocTamDung = gameModel.TrangThai;
-                Time.timeScale = 0f;
-                gameModel.DatTrangThai(TrangThaiGame.TamDung);
-            }
-            else if (gameModel.TrangThai == TrangThaiGame.TamDung)
-            {
-                Time.timeScale = 1f;
-                gameModel.DatTrangThai(_trangThaiTruocTamDung);
-            }
+            if (gameModel.TrangThai == TrangThaiGame.TamDung)
+                TiepTuc();
+            else
+                TamDung();
+        }
+
+        private void OnApplicationPause(bool pauseStatus)
+        {
+            if (pauseStatus && (gameModel.TrangThai == TrangThaiGame.DangChoi || gameModel.TrangThai == TrangThaiGame.ChuanBi))
+                TamDung();
         }
 
         public void GhiNhanHaGuc(int diemThuong)
@@ -592,12 +633,18 @@ namespace ZombieWar.Controllers
             }
             else if (trangThai == TrangThaiGame.ChuanBi)
             {
+                bool tuTamDung = _dangTiepTucTuTamDung;
+                _dangTiepTucTuTamDung = false;
                 SoundManager.Instance?.DatGiamAmTamDung(false);
                 SoundManager.Instance?.ChuyenCheDoNhac(CheDoNhac.Menu);
                 hudView?.CapNhatDemNguocChuanBi(gameModel.ThoiGianChuanBiConLai);
+                if (tuTamDung)
+                    hudView?.HienThiThongBao("TIẾP TỤC CHUẨN BỊ", ZombieWarPalette.AccentAmber);
             }
             else if (trangThai == TrangThaiGame.DangChoi)
             {
+                bool tuTamDung = _dangTiepTucTuTamDung;
+                _dangTiepTucTuTamDung = false;
                 SoundManager.Instance?.DatGiamAmTamDung(false);
                 bool dangDem = DayNightCycleController.Instance != null && DayNightCycleController.Instance.LaBanDem;
                 bool dangCaoTrao = gameModel.WaveHienTai >= 5;
@@ -605,8 +652,15 @@ namespace ZombieWar.Controllers
                     dangCaoTrao ? CheDoNhac.CaoTraoBoss : (dangDem ? CheDoNhac.DemCaoTrao : CheDoNhac.ChienDau));
                 if (hudView != null && DayNightCycleController.Instance != null)
                     hudView.CapNhatThoiDiemNgayDem(DayNightCycleController.Instance.NhanThoiDiem, gameModel.WaveHienTai);
-                hudView?.HienThiThongBao("CHIẾN ĐẤU! SINH TỒN 03:00!", ZombieWarPalette.AccentAmber);
-                SoundManager.Instance?.PhatAmThanhMocQuanTrong();
+                if (tuTamDung)
+                {
+                    hudView?.HienThiThongBao("TIẾP TỤC CHIẾN ĐẤU", ZombieWarPalette.AccentAmber);
+                }
+                else
+                {
+                    hudView?.HienThiThongBao("CHIẾN ĐẤU! SINH TỒN 03:00!", ZombieWarPalette.AccentAmber);
+                    SoundManager.Instance?.PhatAmThanhMocQuanTrong();
+                }
             }
             else if (trangThai == TrangThaiGame.TamDung)
             {

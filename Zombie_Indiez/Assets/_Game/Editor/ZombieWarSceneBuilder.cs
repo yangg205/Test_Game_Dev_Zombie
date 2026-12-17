@@ -1691,16 +1691,16 @@ namespace ZombieWar.EditorTools
             AnchorCorner(readyFightBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(344f, 60f));
             prepRoot.SetActive(false);
 
-            // 3. Góc Trên-Phải: Hạ gục / Điểm + Nút Tạm dừng (Khung Bloodlines đen viền xám & viền đỏ)
+            // 3. Góc Trên-Phải: Hạ gục / Điểm + Nút Tạm dừng (phóng lớn 74x74 dễ chạm trên iOS/Android)
             var scoreCard = CreateBasicCard("KhungDiem", playLayer.transform, frameInputGray, new Color(1f, 1f, 1f, 0.92f));
-            AnchorCorner(scoreCard.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-96f, -22f), new Vector2(272f, 58f));
+            AnchorCorner(scoreCard.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-112f, -22f), new Vector2(272f, 64f));
 
             var killsTxt = CreateTMP("ChuHaGuc", scoreCard.transform, "HẠ GỤC 0  |  0", 18f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center, _hudVnFont);
             killsTxt.textWrappingMode = TextWrappingModes.NoWrap;
             StretchFull(killsTxt.rectTransform);
 
-            var pauseBtn = CreateBasicIconButton("NutTamDung", playLayer.transform, frameInputRed, iconPause, new Color(1f, 1f, 1f, 0.94f), ZombieWarPalette.TextPrimary, 26f);
-            AnchorCorner(pauseBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-26f, -22f), new Vector2(58f, 58f));
+            var pauseBtn = CreateBasicIconButton("NutTamDung", playLayer.transform, frameInputRed, iconPause, new Color(1f, 1f, 1f, 0.96f), ZombieWarPalette.TextPrimary, 32f);
+            AnchorCorner(pauseBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -18f), new Vector2(74f, 74f));
 
             // 3b. Nút bật/tắt chế độ Tự Ngắm Zombie (ngay dưới Khung Điểm góc Trên-Phải — dễ chạm trên iPhone)
             var autoAimBtn = CreateBloodlinesButton("NutTuDongNgam", playLayer.transform,
@@ -2125,8 +2125,8 @@ namespace ZombieWar.EditorTools
 
             var resumeBtn = CreateBloodlinesButton("NutTiepTuc", pauseCard.transform,
                 btn3RedDef, btn3RedHov, btn3Pressed, btn3Disable,
-                "TIẾP TỤC", 28f, FontStyles.Normal, ZombieWarPalette.BloodHoverRed, _titleVnFont);
-            AnchorCorner(resumeBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 332f), new Vector2(380f, 60f));
+                "TIẾP TỤC", 30f, FontStyles.Normal, ZombieWarPalette.BloodHoverRed, _titleVnFont);
+            AnchorCorner(resumeBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 330f), new Vector2(400f, 66f));
 
             var pauseRestartBtn = CreateBloodlinesButton("NutChoiLaiTamDung", pauseCard.transform,
                 btn1GreyDef, btn1GreyHov, btn1Pressed, btn1Disable,

@@ -125,6 +125,18 @@ namespace ZombieWar.Controllers
             sprintButton = nutChay;
         }
 
+        /// <summary>
+        /// Nhả toàn bộ nút cảm ứng đang giữ khi Tạm dừng để tránh kẹt bắn / kẹt chạy lúc Tiếp tục.
+        /// </summary>
+        public void DatLaiDieuKhienCamUng()
+        {
+            joystick?.DatLaiJoystick();
+            fireButton?.ThaNut();
+            sprintButton?.ThaNut();
+            _duBaoQuyDaoBom?.AnDuBao();
+            _thoiGianGiuTuTheBan = 0f;
+        }
+
         public bool BatTatTuDongNgam()
         {
             DatCheDoTuDongNgam(!CheDoTuDongNgam);

@@ -485,18 +485,29 @@ namespace ZombieWar.Tests.PlayMode
         }
 
         /// <summary>
-        /// Vấn đề kiểm tra: Chỉnh FPS 30 / 45 / 60 ngay trong màn hình Tạm dừng giữa trận đấu.
-        /// Rủi ro nếu lỗi: Khi máy nóng giữa trận muốn hạ từ 60 xuống 30 hoặc 45 FPS nhưng nút trong Pause không hoạt động.
+        /// Vấn đề kiểm tra: Luồng Tạm dừng (NutTamDung) -> chỉnh FPS 30/45/60 -> bấm TIẾP TỤC (NutTiepTuc) để ngưng Pause & khôi phục Time.timeScale = 1.
+        /// Rủi ro nếu lỗi: Nút Pause không dừng được thời gian, hoặc bấm Tiếp tục không ngưng Pause khiến màn hình kẹt đóng băng ở Time.timeScale = 0.
         /// </summary>
         [UnityTest, Category("07_UI_Va_DieuKhien")]
-        [Description("Kiểm tra nút NutChinhFpsTamDung trong màn hình Tạm dừng xoay vòng mượt 60 -> 30 -> 45 -> 60 FPS và cập nhật nhãn đúng.")]
+        [Description("Kiểm tra nhấn NutTamDung dừng game (TimeScale=0), xoay vòng FPS 30/45/60, rồi nhấn NutTiepTuc ngưng pause (TimeScale=1, ẩn PanelTamDung).")]
         public IEnumerator TC34_PlayMode_TamDungChinhFps30_45_60()
         {
             GameManager.Instance.BatDauTranDau();
             yield return null;
-            GameManager.Instance.ChuyenTamDung();
+
+            // 1. Nhấn nút Tạm dừng trên HUD -> TimeScale = 0 & hiện PanelTamDung
+            var pauseBtn = GameObject.Find("NutTamDung").GetComponent<UnityEngine.UI.Button>();
+            Assert.IsNotNull(pauseBtn, "Phải có nút NutTamDung trên HUD");
+            pauseBtn.onClick.Invoke();
             yield return null;
 
+            Assert.AreEqual(TrangThaiGame.TamDung, GameManager.Instance.TrangThaiHienTai, "Bấm NutTamDung phải chuyển sang trạng thái TamDung");
+            Assert.AreEqual(0f, Time.timeScale, 0.001f, "Khi đang Tạm dừng Time.timeScale phải = 0");
+            var pausePanel = GameObject.Find("PanelTamDung");
+            Assert.IsNotNull(pausePanel);
+            Assert.IsTrue(pausePanel.activeInHierarchy, "PanelTamDung phải hiển thị");
+
+            // 2. Xoay vòng chỉnh FPS 30 / 45 / 60 ngay trong màn hình Tạm dừng
             var btn = GameObject.Find("NutChinhFpsTamDung").GetComponent<UnityEngine.UI.Button>();
             var lbl = btn.GetComponentInChildren<TextMeshProUGUI>();
 
@@ -513,7 +524,15 @@ namespace ZombieWar.Tests.PlayMode
             Assert.AreEqual(60, Application.targetFrameRate);
             Assert.AreEqual("FPS: 60", lbl.text);
 
-            GameManager.Instance.ChuyenTamDung();
+            // 3. Nhấn nút TIẾP TỤC -> ngưng Pause, trả TimeScale = 1, ẩn PanelTamDung
+            var resumeBtn = GameObject.Find("NutTiepTuc").GetComponent<UnityEngine.UI.Button>();
+            Assert.IsNotNull(resumeBtn, "Phải có nút NutTiepTuc trong PanelTamDung");
+            resumeBtn.onClick.Invoke();
+            yield return null;
+
+            Assert.AreEqual(TrangThaiGame.DangChoi, GameManager.Instance.TrangThaiHienTai, "Bấm NutTiepTuc phải quay về trạng thái DangChoi");
+            Assert.AreEqual(1f, Time.timeScale, 0.001f, "Ngưng Pause phải khôi phục Time.timeScale = 1");
+            Assert.IsFalse(pausePanel.activeInHierarchy, "Ngưng Pause phải ẩn PanelTamDung");
         }
 
         /// <summary>
