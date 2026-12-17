@@ -1,4 +1,5 @@
 using UnityEngine;
+using ZombieWar.Models;
 
 namespace ZombieWar.Services
 {
@@ -7,6 +8,7 @@ namespace ZombieWar.Services
         Tat,
         Menu,
         ChienDau,
+        DemCaoTrao,
         CaoTraoBoss,
         ChienThang,
         ThatBai
@@ -38,12 +40,24 @@ namespace ZombieWar.Services
         [SerializeField] private AudioClip[] amThanhSungTruong;
         [Tooltip("Danh sách âm thanh shotgun (JackHammer)")]
         [SerializeField] private AudioClip[] amThanhShotgun;
+        [Tooltip("Danh sách âm thanh shotgun hạng nặng (Breacher-12)")]
+        [SerializeField] private AudioClip[] amThanhShotgunNang;
+        [Tooltip("Danh sách âm thanh tiểu liên SMG (Vector-SMG)")]
+        [SerializeField] private AudioClip[] amThanhSmg;
+        [Tooltip("Danh sách âm thanh súng bắn tỉa (Barrett-50)")]
+        [SerializeField] private AudioClip[] amThanhSniper;
         [Tooltip("Âm thanh lên đạn khi đổi súng")]
         [SerializeField] private AudioClip amThanhDoiSung;
         [Tooltip("Âm thanh nổ chính của quả bom")]
         [SerializeField] private AudioClip amThanhNoBomChinh;
         [Tooltip("Âm thanh nổ trầm phụ tạo độ uy lực cho bom")]
         [SerializeField] private AudioClip amThanhNoBomPhu;
+
+        [Header("Âm thanh va chạm đạn theo chất liệu đồ vật")]
+        [SerializeField] private AudioClip[] amThanhTrungKimLoai;
+        [SerializeField] private AudioClip[] amThanhTrungGo;
+        [SerializeField] private AudioClip[] amThanhTrungBeTongDa;
+        [SerializeField] private AudioClip[] amThanhTrungDatCat;
 
         [Header("Âm thanh Zombie")]
         [Tooltip("Tiếng gầm gừ rải rác của zombie")]
@@ -54,6 +68,12 @@ namespace ZombieWar.Services
         [SerializeField] private AudioClip[] amThanhZombieChet;
         [Tooltip("Tiếng kêu khi zombie trúng đạn")]
         [SerializeField] private AudioClip[] amThanhZombieTrungDan;
+
+        [Header("Âm thanh Giao diện & Còi báo động (UI / Alert)")]
+        [Tooltip("Âm thanh bấm nút giao diện (Bloodlines Click Button SFX)")]
+        [SerializeField] private AudioClip amThanhClickUi;
+        [Tooltip("Tiếng còi báo động 3 giây khi zombie vào giai đoạn sinh trưởng mạnh / tràn đàn")]
+        [SerializeField] private AudioClip amThanhCoiBaoDong;
 
         [Header("Âm lượng tổng (Gain Layer)")]
         [Tooltip("Âm lượng nhạc nền BGM (0 -> 1)")]
@@ -68,8 +88,11 @@ namespace ZombieWar.Services
         public bool DangTatTieng { get; private set; }
         public bool DangTatNhac { get; private set; }
         public CheDoNhac CheDoNhacHienTai { get; private set; } = CheDoNhac.Tat;
+        public float ThoiLuongCoiBaoDong => amThanhCoiBaoDong != null ? amThanhCoiBaoDong.length : 0f;
+        public bool DangPhatCoiBaoDong => _nguonCoiBaoDong != null && _nguonCoiBaoDong.isPlaying;
 
         private AudioSource _nguonSfx;
+        private AudioSource _nguonCoiBaoDong;
         private AudioSource _nguonNen;
         private AudioSource _nguonNhacChinh;
         private AudioSource _nguonNhacPhu;
@@ -77,6 +100,8 @@ namespace ZombieWar.Services
         private float _heSoChuyenNhac = 1f;
         private float _heSoGiamTamDung = 1f;
         private float _mucTieuGiamTamDung = 1f;
+        private float _cuongDoNhacDem;
+        private float _thoiDiemTrungBeMatCuoi;
 
         private AudioClip _clipClickUi;
         private AudioClip _clipPlayerBiDanh;
@@ -98,6 +123,7 @@ namespace ZombieWar.Services
             Instance = this;
 
             _nguonSfx = TaoNguon2D(false);
+            _nguonCoiBaoDong = TaoNguon2D(false);
             _nguonNen = TaoNguon2D(true);
             _nguonNhacChinh = TaoNguon2D(true);
             _nguonNhacPhu = TaoNguon2D(true);
@@ -175,7 +201,8 @@ namespace ZombieWar.Services
             AudioClip[] gam,
             AudioClip[] tanCong,
             AudioClip[] chet,
-            AudioClip[] trungDan)
+            AudioClip[] trungDan,
+            AudioClip clickUi = null)
         {
             amThanhSungTruong = sungTruong;
             amThanhShotgun = shotgun;
@@ -186,6 +213,53 @@ namespace ZombieWar.Services
             amThanhZombieTanCong = tanCong;
             amThanhZombieChet = chet;
             amThanhZombieTrungDan = trungDan;
+            if (clickUi != null)
+                amThanhClickUi = clickUi;
+        }
+
+        public void GanAmThanhSungMoRong(
+            AudioClip[] shotgunNang,
+            AudioClip[] smg,
+            AudioClip[] sniper)
+        {
+            amThanhShotgunNang = shotgunNang;
+            amThanhSmg = smg;
+            amThanhSniper = sniper;
+        }
+
+        public void GanAmThanhBeMat(
+            AudioClip[] kimLoai,
+            AudioClip[] go,
+            AudioClip[] beTongDa,
+            AudioClip[] datCat,
+            AudioClip coiBaoDong = null)
+        {
+            amThanhTrungKimLoai = kimLoai;
+            amThanhTrungGo = go;
+            amThanhTrungBeTongDa = beTongDa;
+            amThanhTrungDatCat = datCat;
+            if (coiBaoDong != null)
+                amThanhCoiBaoDong = coiBaoDong;
+        }
+
+        /// <summary>
+        /// Phát tiếng còi báo động kéo dài 3 giây khi zombie bắt đầu giai đoạn tăng trưởng sinh mạnh.
+        /// </summary>
+        public void PhatCoiBaoDongDotTangTruong()
+        {
+            if (DangTatTieng || amThanhCoiBaoDong == null || _nguonCoiBaoDong == null)
+                return;
+            _nguonCoiBaoDong.Stop();
+            _nguonCoiBaoDong.clip = amThanhCoiBaoDong;
+            _nguonCoiBaoDong.pitch = 1.0f;
+            _nguonCoiBaoDong.volume = 0.72f * amLuongHieuUng;
+            _nguonCoiBaoDong.Play();
+        }
+
+        public void DatCuongDoNhacDem(float cuongDo01)
+        {
+            _cuongDoNhacDem = Mathf.Clamp01(cuongDo01);
+            CapNhatAmLuongNhacThucTe();
         }
 
         public void ChuyenCheDoNhac(CheDoNhac cheDo, bool chuyenNgay = false)
@@ -207,6 +281,7 @@ namespace ZombieWar.Services
                     clipMoi = nhacChienDau != null ? nhacChienDau : nhacMenu;
                     lapLai = true;
                     break;
+                case CheDoNhac.DemCaoTrao:
                 case CheDoNhac.CaoTraoBoss:
                     clipMoi = nhacCaoTraoBoss != null ? nhacCaoTraoBoss : nhacChienDau;
                     lapLai = true;
@@ -293,6 +368,8 @@ namespace ZombieWar.Services
             DangTatTieng = !DangTatTieng;
             if (_nguonNen != null)
                 _nguonNen.volume = DangTatTieng ? 0f : amLuongNen;
+            if (DangTatTieng && _nguonCoiBaoDong != null)
+                _nguonCoiBaoDong.Stop();
             CapNhatAmLuongNhacThucTe();
             if (!DangTatTieng)
                 PhatClickUI();
@@ -301,21 +378,112 @@ namespace ZombieWar.Services
 
         private void CapNhatAmLuongNhacThucTe()
         {
-            float tongNhac = (DangTatTieng || DangTatNhac) ? 0f : (amLuongNhac * _heSoGiamTamDung);
+            float tangDem = (CheDoNhacHienTai == CheDoNhac.DemCaoTrao || CheDoNhacHienTai == CheDoNhac.CaoTraoBoss)
+                ? (1f + _cuongDoNhacDem * 0.18f)
+                : 1f;
+            float tongNhac = (DangTatTieng || DangTatNhac) ? 0f : Mathf.Clamp01(amLuongNhac * tangDem) * _heSoGiamTamDung;
+            float pitchNhac = (CheDoNhacHienTai == CheDoNhac.DemCaoTrao || CheDoNhacHienTai == CheDoNhac.CaoTraoBoss)
+                ? Mathf.Lerp(1.0f, 1.06f, _cuongDoNhacDem)
+                : 1.0f;
+
             if (_nguonNhacChinh != null)
+            {
                 _nguonNhacChinh.volume = tongNhac * _heSoChuyenNhac;
+                _nguonNhacChinh.pitch = pitchNhac;
+            }
             if (_nguonNhacPhu != null)
+            {
                 _nguonNhacPhu.volume = tongNhac * (1f - _heSoChuyenNhac);
+            }
+        }
+
+        public void PhatTiengBanSung(WeaponConfig vuKhi)
+        {
+            if (DangTatTieng || vuKhi == null) return;
+            AudioClip clip = ChonNgauNhien(vuKhi.amThanhBanRieng);
+            if (clip == null)
+                clip = ChonClipTheoNhomSung(vuKhi.chiSoAmThanh);
+            if (clip == null) return;
+
+            float basePitch = Mathf.Clamp(vuKhi.pitchAmThanh > 0.1f ? vuKhi.pitchAmThanh : 1f, 0.6f, 1.4f);
+            float baseVol = Mathf.Clamp(vuKhi.amLuongBan > 0.05f ? vuKhi.amLuongBan : 0.65f, 0.2f, 1f);
+            _nguonSfx.pitch = basePitch * Random.Range(0.95f, 1.05f);
+            _nguonSfx.PlayOneShot(clip, baseVol * amLuongHieuUng);
         }
 
         public void PhatTiengBanSung(int chiSoVuKhi)
         {
             if (DangTatTieng) return;
-            AudioClip[] danhSach = chiSoVuKhi == 0 ? amThanhSungTruong : amThanhShotgun;
-            AudioClip clip = ChonNgauNhien(danhSach);
+            AudioClip clip = ChonClipTheoNhomSung(chiSoVuKhi);
             if (clip == null) return;
-            _nguonSfx.pitch = Random.Range(0.94f, 1.06f);
-            _nguonSfx.PlayOneShot(clip, (chiSoVuKhi == 0 ? 0.56f : 0.76f) * amLuongHieuUng);
+            float basePitch = chiSoVuKhi == 2 ? 0.84f : (chiSoVuKhi == 3 ? 1.12f : 1.0f);
+            float baseVol = chiSoVuKhi == 0 ? 0.56f : (chiSoVuKhi == 3 ? 0.52f : (chiSoVuKhi == 4 ? 0.88f : 0.76f));
+            _nguonSfx.pitch = basePitch * Random.Range(0.94f, 1.06f);
+            _nguonSfx.PlayOneShot(clip, baseVol * amLuongHieuUng);
+        }
+
+        private AudioClip ChonClipTheoNhomSung(int chiSoVuKhi)
+        {
+            switch (chiSoVuKhi)
+            {
+                case 0: return ChonNgauNhien(amThanhSungTruong);
+                case 1: return ChonNgauNhien(amThanhShotgun);
+                case 2: return ChonNgauNhien(amThanhShotgunNang) ?? ChonNgauNhien(amThanhShotgun);
+                case 3: return ChonNgauNhien(amThanhSmg) ?? ChonNgauNhien(amThanhSungTruong);
+                case 4: return ChonNgauNhien(amThanhSniper) ?? amThanhNoBomChinh;
+                default: return ChonNgauNhien(amThanhSungTruong);
+            }
+        }
+
+        public void PhatTiengNapDan(WeaponConfig vuKhi, bool hoanTat = false)
+        {
+            if (DangTatTieng) return;
+            AudioClip clip = (vuKhi != null && vuKhi.amThanhNapDanRieng != null) ? vuKhi.amThanhNapDanRieng : amThanhDoiSung;
+            if (clip != null)
+            {
+                _nguonSfx.pitch = hoanTat ? 1.15f : 0.86f;
+                _nguonSfx.PlayOneShot(clip, (hoanTat ? 0.65f : 0.48f) * amLuongHieuUng);
+            }
+            else if (_clipClickUi != null)
+            {
+                _nguonSfx.pitch = hoanTat ? 1.25f : 0.85f;
+                _nguonSfx.PlayOneShot(_clipClickUi, 0.55f * amLuongHieuUng);
+            }
+        }
+
+        public void PhatAmThanhTrungBeMat(LoaiBeMatVaCham beMat, Vector3 viTri)
+        {
+            if (DangTatTieng || beMat == LoaiBeMatVaCham.KhongXacDinh)
+                return;
+            if (Time.time - _thoiDiemTrungBeMatCuoi < 0.045f)
+                return;
+            _thoiDiemTrungBeMatCuoi = Time.time;
+
+            AudioClip clip = null;
+            float vol = 0.55f;
+            switch (beMat)
+            {
+                case LoaiBeMatVaCham.KimLoai:
+                    clip = ChonNgauNhien(amThanhTrungKimLoai);
+                    vol = 0.64f;
+                    break;
+                case LoaiBeMatVaCham.Go:
+                    clip = ChonNgauNhien(amThanhTrungGo);
+                    vol = 0.58f;
+                    break;
+                case LoaiBeMatVaCham.BeTongDa:
+                    clip = ChonNgauNhien(amThanhTrungBeTongDa);
+                    vol = 0.54f;
+                    break;
+                case LoaiBeMatVaCham.DatCat:
+                    clip = ChonNgauNhien(amThanhTrungDatCat);
+                    vol = 0.46f;
+                    break;
+            }
+            if (clip == null) return;
+
+            _nguonSfx.pitch = Random.Range(0.90f, 1.12f);
+            _nguonSfx.PlayOneShot(clip, vol * amLuongHieuUng);
         }
 
         public void PhatTiengDoiSung()
@@ -416,9 +584,10 @@ namespace ZombieWar.Services
 
         public void PhatClickUI()
         {
-            if (DangTatTieng || _clipClickUi == null) return;
-            _nguonSfx.pitch = Random.Range(0.95f, 1.05f);
-            _nguonSfx.PlayOneShot(_clipClickUi, 0.5f * amLuongHieuUng);
+            AudioClip clip = amThanhClickUi != null ? amThanhClickUi : _clipClickUi;
+            if (DangTatTieng || clip == null) return;
+            _nguonSfx.pitch = Random.Range(0.96f, 1.04f);
+            _nguonSfx.PlayOneShot(clip, 0.62f * amLuongHieuUng);
         }
 
         public void PhatAmThanhMocQuanTrong()

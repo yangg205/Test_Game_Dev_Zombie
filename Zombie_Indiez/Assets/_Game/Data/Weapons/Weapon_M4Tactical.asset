@@ -15,6 +15,15 @@ MonoBehaviour:
   tenVuKhi: M4-TACTICAL
   loaiSung: "S\xDANG TR\u01AF\u1EDCNG"
   chiSoAmThanh: 0
+  moTaNgan: "C\xE2n b\u1EB1ng s\xE1t th\u01B0\u01A1ng, t\u1ED1c \u0111\u1ED9 b\u1EAFn & \u0111\u1ED9 ch\xEDnh x\xE1c."
+  iconVuKhi: {fileID: 21300000, guid: a7324f8bb65f5f84a87ed1b252292a01, type: 3}
+  khoiLuongKg: 3.4
+  amThanhBanRieng:
+  - {fileID: 8300000, guid: 1b145bcffd767854fb0c71c37678ebaa, type: 3}
+  - {fileID: 8300000, guid: f19e3fdb9c8082647a2c32beca28ba84, type: 3}
+  amThanhNapDanRieng: {fileID: 8300000, guid: 406c929b7299afb469c82778f8d15d5b, type: 3}
+  pitchAmThanh: 1
+  amLuongBan: 0.58
   damage: 28
   tocDoBan: 8.5
   soVienDanToa: 1
@@ -30,4 +39,7 @@ MonoBehaviour:
   doRongTiaDan: 0.055
   coDanNoLan: 0
   banKinhNoLan: 0
+  soXuyenThau: 1
   modelPrefab: {fileID: 3835400050142684227, guid: e46e85df8c284654c9ccd38e5f819213, type: 3}
+  tuDongScaleTheoTay: 1
+  chieuDaiMucTieuMet: 0.8

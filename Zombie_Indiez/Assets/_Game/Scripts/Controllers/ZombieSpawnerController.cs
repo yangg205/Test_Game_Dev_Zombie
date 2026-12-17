@@ -128,8 +128,11 @@ namespace ZombieWar.Controllers
                 return;
 
             float cuongDo = GameManager.Instance.Model.CuongDo01;
-            int soToiDa = Mathf.RoundToInt(Mathf.Lerp(soZombieToiDaBanDau, soZombieToiDaCaoTrao, cuongDo));
-            float khoangNghi = Mathf.Lerp(thoiGianSpawnBanDau, thoiGianSpawnCaoTrao, cuongDo);
+            float cuongDoDem = DayNightCycleController.Instance != null ? DayNightCycleController.Instance.HeSoCuongDoDem : 0f;
+
+            // Khi đêm xuống: zombie đông hơn (+48% giới hạn trên sân), spawn dồn dập nhanh hơn (-42% thời gian nghỉ) & ra nhiều Runner hơn!
+            int soToiDa = Mathf.RoundToInt(Mathf.Lerp(soZombieToiDaBanDau, soZombieToiDaCaoTrao, cuongDo) * Mathf.Lerp(1f, 1.48f, cuongDoDem));
+            float khoangNghi = Mathf.Lerp(thoiGianSpawnBanDau, thoiGianSpawnCaoTrao, cuongDo) * Mathf.Lerp(1f, 0.58f, cuongDoDem);
 
             _boDemSpawn -= Time.deltaTime;
             if (_boDemSpawn <= 0f)
@@ -138,9 +141,9 @@ namespace ZombieWar.Controllers
                 int dangSong = DemZombieDangSong();
                 if (dangSong < soToiDa)
                 {
-                    int soLuongMoiLan = cuongDo > 0.65f ? 2 : 1;
+                    int soLuongMoiLan = cuongDoDem > 0.55f ? 3 : ((cuongDo > 0.65f || cuongDoDem > 0.25f) ? 2 : 1);
                     for (int b = 0; b < soLuongMoiLan && dangSong + b < soToiDa; b++)
-                        SinhZombieThuong(cuongDo);
+                        SinhZombieThuong(cuongDo, cuongDoDem);
                 }
             }
 
@@ -155,11 +158,11 @@ namespace ZombieWar.Controllers
             }
         }
 
-        private void SinhZombieThuong(float cuongDo)
+        private void SinhZombieThuong(float cuongDo, float cuongDoDem = 0f)
         {
             if (danhSachDiemSpawn == null || danhSachDiemSpawn.Length == 0) return;
             Transform diem = danhSachDiemSpawn[UnityEngine.Random.Range(0, danhSachDiemSpawn.Length)];
-            float tyLeChayNhanh = Mathf.Lerp(0.22f, 0.55f, cuongDo);
+            float tyLeChayNhanh = Mathf.Clamp01(Mathf.Lerp(0.22f, 0.55f, cuongDo) + cuongDoDem * 0.16f);
             var pool = (_poolChayNhanh != null && UnityEngine.Random.value < tyLeChayNhanh)
                 ? _poolChayNhanh
                 : _poolThuong;

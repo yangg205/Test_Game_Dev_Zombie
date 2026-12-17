@@ -15,6 +15,16 @@ MonoBehaviour:
   tenVuKhi: JACKHAMMER
   loaiSung: SHOTGUN
   chiSoAmThanh: 1
+  moTaNgan: "B\u1EAFn t\u1ECFa 6 vi\xEAn t\u1EA7m g\u1EA7n, \u0111\u1EA9y l\xF9i & n\u1ED5 lan m\u1EA1nh."
+  iconVuKhi: {fileID: 21300000, guid: e1364e8e57d45514689471ce4ef819fb, type: 3}
+  khoiLuongKg: 4.6
+  amThanhBanRieng:
+  - {fileID: 8300000, guid: 1df1429981f76644097c7fd47fc5f239, type: 3}
+  - {fileID: 8300000, guid: 517cb4111b60bc444813bbc62a479e05, type: 3}
+  - {fileID: 8300000, guid: 6349a640dc07c3b4389c205f5b5a5145, type: 3}
+  amThanhNapDanRieng: {fileID: 8300000, guid: af63539a5e39c99489395bdea2471f60, type: 3}
+  pitchAmThanh: 1
+  amLuongBan: 0.76
   damage: 24
   tocDoBan: 1.65
   soVienDanToa: 6
@@ -30,4 +40,7 @@ MonoBehaviour:
   doRongTiaDan: 0.085
   coDanNoLan: 1
   banKinhNoLan: 2.6
+  soXuyenThau: 1
   modelPrefab: {fileID: 6697684605031955463, guid: 59e28f3e335dc9c458253fa08eea277f, type: 3}
+  tuDongScaleTheoTay: 1
+  chieuDaiMucTieuMet: 0.94

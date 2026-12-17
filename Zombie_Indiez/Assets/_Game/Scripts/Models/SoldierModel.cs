@@ -55,8 +55,11 @@ namespace ZombieWar.Models
         [Tooltip("Thời gian hồi chiêu giữa 2 lần ném bom (giây)")]
         public float thoiGianHoiBom = 5.0f;
 
-        [Tooltip("Tầm ném bom mặc định khi không có zombie phía trước (mét)")]
-        public float tamNemBom = 8.5f;
+        [Tooltip("Khoảng cách ném mặc định khi Bấm nhanh nút Bom (mét)")]
+        public float khoangCachNemBomMacDinh = 1.5f;
+
+        [Tooltip("Tầm ném bom tối đa khi Giữ & Kéo ngắm quỹ đạo (mét)")]
+        public float tamNemBom = 13.5f;
 
         [Tooltip("Độ cao đỉnh vòng cung parabol của quả bom (mét)")]
         public float doCaoQuyDaoBom = 2.0f;
@@ -207,6 +210,29 @@ namespace ZombieWar.Models
             }
             OnDoiSung?.Invoke(chiSo, cauHinhSung);
             PhatSuKienDan();
+        }
+
+        /// <summary>
+        /// Thay khẩu súng mới vào 1 ô trong Inventory (Ô 0 hoặc Ô 1) và nạp đầy băng đạn mới.
+        /// </summary>
+        public void CapNhatSungTaiO(int oInventory, WeaponConfig vuKhiMoi)
+        {
+            if (vuKhiMoi == null) return;
+            if (_danHienTaiTheoSung == null || _bangDanToiDaTheoSung == null || oInventory < 0 || oInventory >= _danHienTaiTheoSung.Length)
+                return;
+
+            int maxMag = Mathf.Max(1, vuKhiMoi.dungLuongBangDan);
+            _bangDanToiDaTheoSung[oInventory] = maxMag;
+            _danHienTaiTheoSung[oInventory] = maxMag;
+
+            if (oInventory == ChiSoSungHienTai)
+            {
+                DangNapDan = false;
+                ThoiGianNapConLai = 0f;
+                _tongThoiGianNap = 0f;
+                OnDoiSung?.Invoke(oInventory, vuKhiMoi);
+                PhatSuKienDan();
+            }
         }
 
         public bool CoTheBanDan()

@@ -174,6 +174,10 @@ namespace ZombieWar.Views
                 banSao.transform.localPosition = Vector3.zero;
                 banSao.transform.localRotation = Quaternion.identity;
 
+                // Cưỡng ép tự động scale khẩu súng trùng khớp kích thước bàn tay & cánh tay nhân vật
+                // (dù prefab mới từ Asset Store dài 0.1m hay 9m vẫn tự chuẩn hóa về đúng kích thước cầm tay!)
+                CuongEpScaleSungKhopTay(banSao, danhSachSung[i]);
+
                 Transform dauNong = banSao.transform.Find("MuzzlePoint");
                 if (dauNong == null)
                     dauNong = TaoDiemDauNongTuDong(banSao);
@@ -186,16 +190,161 @@ namespace ZombieWar.Views
             CapNhatViTriSungTheoXuong();
         }
 
+        /// <summary>
+        /// Thay nóng mô hình súng 3D tại 1 ô trong Inventory (tự động cưỡng ép scale khớp tay nhân vật).
+        /// </summary>
+        public void CapNhatMoHinhSungTaiO(int oInventory, WeaponConfig vuKhiMoi)
+        {
+            if (diemGanSung == null || vuKhiMoi == null || vuKhiMoi.modelPrefab == null)
+                return;
+
+            if (_moHinhSung == null || oInventory < 0 || oInventory >= _moHinhSung.Length)
+                return;
+
+            if (_moHinhSung[oInventory] != null)
+                Destroy(_moHinhSung[oInventory]);
+
+            var banSao = Instantiate(vuKhiMoi.modelPrefab, diemGanSung);
+            banSao.transform.localPosition = Vector3.zero;
+            banSao.transform.localRotation = Quaternion.identity;
+
+            CuongEpScaleSungKhopTay(banSao, vuKhiMoi);
+
+            Transform dauNong = banSao.transform.Find("MuzzlePoint");
+            if (dauNong == null)
+                dauNong = TaoDiemDauNongTuDong(banSao);
+
+            _moHinhSung[oInventory] = banSao;
+            _diemDauNong[oInventory] = dauNong;
+            CapNhatHienThiMoHinhSung();
+        }
+
+        /// <summary>
+        /// Đo chiều dài cánh tay thực tế của nhân vật (RightUpperArm -> RightHand) để làm chuẩn tỷ lệ súng.
+        /// </summary>
+        public float LayChieuDaiCanhTayNhanVat()
+        {
+            if (animator != null && animator.isHuman)
+            {
+                Transform upper = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                Transform hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+                if (upper != null && hand != null)
+                {
+                    float d = Vector3.Distance(upper.position, hand.position);
+                    if (d > 0.15f && d < 2.0f) return d;
+                }
+            }
+            return 0.55f; // Chiều dài cánh tay tiêu chuẩn của Survivalist (0.551m)
+        }
+
+        /// <summary>
+        /// Cưỡng ép scale & căn tâm báng súng của bất kỳ Prefab súng nào để khớp hoàn hảo với bàn tay nhân vật.
+        /// </summary>
+        public void CuongEpScaleSungKhopTay(GameObject modelSung, WeaponConfig config)
+        {
+            if (modelSung == null) return;
+            if (config != null && !config.tuDongScaleTheoTay) return;
+
+            Bounds localBounds = TinhKhungBaoCucBo(modelSung);
+            float kichThuocLonNhat = Mathf.Max(localBounds.size.x, Mathf.Max(localBounds.size.y, localBounds.size.z));
+            if (kichThuocLonNhat < 0.0001f) return;
+
+            float chieuDaiCanhTay = LayChieuDaiCanhTayNhanVat();
+            float chieuDaiMucTieu = (config != null && config.chieuDaiMucTieuMet > 0.15f)
+                ? config.chieuDaiMucTieuMet
+                : TinhChieuDaiMucTieuTheoLoai(config, chieuDaiCanhTay);
+
+            // Cưỡng ép scale đồng nhất cả 3 trục để tổng chiều dài khớp đúng tỷ lệ tay người lính
+            float heSoCuongEp = chieuDaiMucTieu / kichThuocLonNhat;
+            modelSung.transform.localScale *= heSoCuongEp;
+
+            // Đo lại khung bao sau khi đã cưỡng ép scale và căn chỉnh độ lệch ngang/dọc để thân súng nằm gọn trong lòng bàn tay
+            Bounds sauScale = TinhKhungBaoCucBo(modelSung);
+            Vector3 buLech = Vector3.zero;
+            if (Mathf.Abs(sauScale.center.x) > 0.03f)
+                buLech.x = -sauScale.center.x;
+            // Đặt vùng báng cầm hơi cao hơn đáy thân súng (~35% chiều cao) trùng vào khớp lòng bàn tay
+            float tamCamY = Mathf.Lerp(sauScale.min.y, sauScale.max.y, 0.35f);
+            if (Mathf.Abs(tamCamY) > 0.06f)
+                buLech.y = -tamCamY;
+            // Nếu tâm súng quá lệch trục trước/sau (model xuất bị lệch pivot), kéo phần báng (~38% từ đuôi) về tay phải
+            float diemCamZ = Mathf.Lerp(sauScale.min.z, sauScale.max.z, 0.38f);
+            if (Mathf.Abs(diemCamZ) > 0.18f)
+                buLech.z = -diemCamZ;
+
+            modelSung.transform.localPosition += buLech;
+        }
+
+        private static float TinhChieuDaiMucTieuTheoLoai(WeaponConfig config, float chieuDaiCanhTay)
+        {
+            if (config == null) return chieuDaiCanhTay * 1.45f;
+
+            string tenVaLoai = ((config.tenVuKhi ?? "") + " " + (config.loaiSung ?? "")).ToUpperInvariant();
+            if (tenVaLoai.Contains("PISTOL") || tenVaLoai.Contains("LỤC"))
+                return chieuDaiCanhTay * 0.48f;      // ~0.26m
+            if (config.chiSoAmThanh == 3 || tenVaLoai.Contains("SMG") || tenVaLoai.Contains("TIỂU LIÊN") || tenVaLoai.Contains("VECTOR"))
+                return chieuDaiCanhTay * 0.68f;      // ~0.37m (Tiểu liên Micro-Uzi nhỏ gọn chuẩn tay!)
+            if (config.chiSoAmThanh == 4 || tenVaLoai.Contains("SNIPER") || tenVaLoai.Contains("BẮN TỈA") || tenVaLoai.Contains("BARRETT"))
+                return chieuDaiCanhTay * 2.62f;      // ~1.44m (Súng bắn tỉa nòng dài uy lực!)
+            if (config.chiSoAmThanh == 2 || tenVaLoai.Contains("BREACHER") || tenVaLoai.Contains("NẶNG"))
+                return chieuDaiCanhTay * 1.82f;      // ~1.00m (Shotgun hạng nặng)
+            if (config.chiSoAmThanh == 1 || tenVaLoai.Contains("SHOTGUN") || tenVaLoai.Contains("JACKHAMMER"))
+                return chieuDaiCanhTay * 1.70f;      // ~0.94m (Shotgun)
+            return chieuDaiCanhTay * 1.45f;          // ~0.80m (Súng trường AUG/M4 gọn chuẩn)
+        }
+
+        /// <summary>
+        /// Tính khung bao chính xác theo không gian cục bộ của cha (hoạt động chuẩn ngay cả khi object đang tắt SetActive(false)).
+        /// </summary>
+        public static Bounds TinhKhungBaoCucBo(GameObject modelSung)
+        {
+            Transform rootParent = modelSung.transform.parent;
+            Matrix4x4 parentInv = rootParent != null ? rootParent.worldToLocalMatrix : Matrix4x4.identity;
+            bool coDiem = false;
+            Bounds ketQua = new Bounds(Vector3.zero, Vector3.zero);
+
+            void GopMesh(Mesh mesh, Transform t)
+            {
+                if (mesh == null) return;
+                Bounds mb = mesh.bounds;
+                Matrix4x4 m = parentInv * t.localToWorldMatrix;
+                Vector3 c = mb.center;
+                Vector3 e = mb.extents;
+                for (int sx = -1; sx <= 1; sx += 2)
+                for (int sy = -1; sy <= 1; sy += 2)
+                for (int sz = -1; sz <= 1; sz += 2)
+                {
+                    Vector3 pt = m.MultiplyPoint3x4(c + new Vector3(e.x * sx, e.y * sy, e.z * sz));
+                    if (!coDiem) { ketQua = new Bounds(pt, Vector3.zero); coDiem = true; }
+                    else ketQua.Encapsulate(pt);
+                }
+            }
+
+            var filters = modelSung.GetComponentsInChildren<MeshFilter>(true);
+            for (int i = 0; i < filters.Length; i++)
+                GopMesh(filters[i].sharedMesh, filters[i].transform);
+
+            var skinned = modelSung.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            for (int i = 0; i < skinned.Length; i++)
+                GopMesh(skinned[i].sharedMesh, skinned[i].transform);
+
+            return ketQua;
+        }
+
         private static Transform TaoDiemDauNongTuDong(GameObject modelSung)
         {
             var muzzleGo = new GameObject("MuzzlePoint");
             muzzleGo.transform.SetParent(modelSung.transform, false);
 
-            var mf = modelSung.GetComponentInChildren<MeshFilter>(true);
-            if (mf != null && mf.sharedMesh != null)
+            Bounds rootBounds = TinhKhungBaoCucBo(modelSung);
+            if (rootBounds.size.sqrMagnitude > 0.0001f)
             {
-                Bounds mb = mf.sharedMesh.bounds;
-                muzzleGo.transform.localPosition = new Vector3(0f, mb.center.y * 0.25f, mb.max.z);
+                // Chuyển vị trí đầu nòng (max.z) từ không gian diemGanSung về local của modelSung
+                Transform parent = modelSung.transform.parent;
+                Vector3 worldTip = parent != null
+                    ? parent.TransformPoint(new Vector3(rootBounds.center.x, Mathf.Lerp(rootBounds.min.y, rootBounds.max.y, 0.62f), rootBounds.max.z))
+                    : new Vector3(rootBounds.center.x, Mathf.Lerp(rootBounds.min.y, rootBounds.max.y, 0.62f), rootBounds.max.z);
+                muzzleGo.transform.localPosition = modelSung.transform.InverseTransformPoint(worldTip);
             }
             else
             {

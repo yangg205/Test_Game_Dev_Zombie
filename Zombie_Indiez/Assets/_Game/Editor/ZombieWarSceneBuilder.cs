@@ -13,6 +13,7 @@ using Unity.AI.Navigation;
 using Unity.Cinemachine;
 using Unity.Cinemachine.TargetTracking;
 using ZombieWar.Controllers;
+using ZombieWar.Models;
 using ZombieWar.Services;
 using ZombieWar.Views;
 
@@ -24,39 +25,45 @@ namespace ZombieWar.EditorTools
         private const string Level1Path = "Assets/_Game/Scenes/Level1_MilitaryOutpost.unity";
         private const string Level2Path = "Assets/_Game/Scenes/Level2_HillFortress.unity";
 
-        // Đường dẫn các tài sản 3D Low-Poly URP mới nhập bổ sung cho bản đồ sinh động
-        private const string PrefabConcreteFence   = "Assets/ithappy/Apocalypse_Free/Prefabs/Props/Concrete_Fence.prefab";
-        private const string PrefabRoadBarrier     = "Assets/ithappy/Apocalypse_Free/Prefabs/Environment/Road_Barrier_01.prefab";
-        private const string PrefabPineApoc        = "Assets/ithappy/Apocalypse_Free/Prefabs/Environment/Pine_01.prefab";
-        private const string PrefabFuelCan         = "Assets/ithappy/Apocalypse_Free/Prefabs/Props/Fuel_Canister.prefab";
-        private const string PrefabFuelCanLit      = "Assets/ithappy/Apocalypse_Free/Prefabs/Props/Fuel_Canister_Lit_01.prefab";
-        private const string PrefabSignsShield     = "Assets/ithappy/Apocalypse_Free/Prefabs/Props/Signs_Shield.prefab";
-        private const string PrefabSpotlight       = "Assets/ithappy/Cartoon_City_Free/Prefabs/Props/Spotlight_02.prefab";
+        // Đường dẫn các tài sản 3D Low-Poly URP trong _ExternalAssets
+        private const string PrefabConcreteFence   = "Assets/_ExternalAssets/Models/ithappy/Apocalypse_Free/Prefabs/Props/Concrete_Fence.prefab";
+        private const string PrefabRoadBarrier     = "Assets/_ExternalAssets/Models/ithappy/Apocalypse_Free/Prefabs/Environment/Road_Barrier_01.prefab";
+        private const string PrefabPineApoc        = "Assets/_ExternalAssets/Models/ithappy/Apocalypse_Free/Prefabs/Environment/Pine_01.prefab";
+        private const string PrefabFuelCan         = "Assets/_ExternalAssets/Models/ithappy/Apocalypse_Free/Prefabs/Props/Fuel_Canister.prefab";
+        private const string PrefabFuelCanLit      = "Assets/_ExternalAssets/Models/ithappy/Apocalypse_Free/Prefabs/Props/Fuel_Canister_Lit_01.prefab";
+        private const string PrefabSignsShield     = "Assets/_ExternalAssets/Models/ithappy/Apocalypse_Free/Prefabs/Props/Signs_Shield.prefab";
+        private const string PrefabSpotlight       = "Assets/_ExternalAssets/Models/ithappy/Cartoon_City_Free/Prefabs/Props/Spotlight_02.prefab";
 
-        private const string PrefabMountainBg      = "Assets/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Env/Ground/BackgroundMountains/BackgroundMountainA.prefab";
-        private const string PrefabRockBig         = "Assets/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Env/Rocks/RockBigC.prefab";
-        private const string PrefabRockNorm        = "Assets/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Env/Rocks/RockNormD.prefab";
-        private const string PrefabRockSmall       = "Assets/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Env/Rocks/RockSmallA.prefab";
-        private const string PrefabPineMature      = "Assets/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Env/Trees/Pines/PinesVariantA/PineVariantAMatureB.prefab";
-        private const string PrefabBush            = "Assets/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Env/Bushes/BushA.prefab";
-        private const string PrefabCampfire        = "Assets/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Props/Campfires/CampfireASmall.prefab";
-        private const string PrefabFirewood        = "Assets/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Props/Campfires/FirewoodPileA.prefab";
+        private const string PrefabMountainBg      = "Assets/_ExternalAssets/Models/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Env/Ground/BackgroundMountains/BackgroundMountainA.prefab";
+        private const string PrefabRockBig         = "Assets/_ExternalAssets/Models/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Env/Rocks/RockBigC.prefab";
+        private const string PrefabRockNorm        = "Assets/_ExternalAssets/Models/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Env/Rocks/RockNormD.prefab";
+        private const string PrefabRockSmall       = "Assets/_ExternalAssets/Models/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Env/Rocks/RockSmallA.prefab";
+        private const string PrefabPineMature      = "Assets/_ExternalAssets/Models/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Env/Trees/Pines/PinesVariantA/PineVariantAMatureB.prefab";
+        private const string PrefabBush            = "Assets/_ExternalAssets/Models/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Env/Bushes/BushA.prefab";
+        private const string PrefabCampfire        = "Assets/_ExternalAssets/Models/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Props/Campfires/CampfireASmall.prefab";
+        private const string PrefabFirewood        = "Assets/_ExternalAssets/Models/VertexRageStudio/LowPolyNatureEssentials/Prefabs/Props/Campfires/FirewoodPileA.prefab";
 
-        private const string PrefabCliff01         = "Assets/PolyOne/Free Modular Terrain/Prefabs/SM_Cliffs_01.prefab";
-        private const string PrefabCliff03         = "Assets/PolyOne/Free Modular Terrain/Prefabs/SM_Cliffs_03.prefab";
-        private const string PrefabCliff06         = "Assets/PolyOne/Free Modular Terrain/Prefabs/SM_Cliffs_06.prefab";
+        private const string PrefabCliff01         = "Assets/_ExternalAssets/Models/PolyOne/Free Modular Terrain/Prefabs/SM_Cliffs_01.prefab";
+        private const string PrefabCliff03         = "Assets/_ExternalAssets/Models/PolyOne/Free Modular Terrain/Prefabs/SM_Cliffs_03.prefab";
+        private const string PrefabCliff06         = "Assets/_ExternalAssets/Models/PolyOne/Free Modular Terrain/Prefabs/SM_Cliffs_06.prefab";
 
-        private const string PrefabRuinArch        = "Assets/EmaceArt/NecroPOLY Dark Corners/Prefabs/Assets/Ruins/EA_Arch_Wall04_Ruin_01b_PRE.prefab";
-        private const string PrefabStoneLantern    = "Assets/EmaceArt/NecroPOLY Dark Corners/Prefabs/Assets/Props/EA_Exterior_Lantern_Solid_01a_PRE.prefab";
-        private const string PrefabCobbleMoss      = "Assets/EmaceArt/NecroPOLY Dark Corners/Prefabs/Assets/Roads/EA01_Env_Road_Cobble_Moss_02c_PRE.prefab";
+        private const string PrefabRuinArch        = "Assets/_ExternalAssets/Models/EmaceArt/NecroPOLY Dark Corners/Prefabs/Assets/Ruins/EA_Arch_Wall04_Ruin_01b_PRE.prefab";
+        private const string PrefabStoneLantern    = "Assets/_ExternalAssets/Models/EmaceArt/NecroPOLY Dark Corners/Prefabs/Assets/Props/EA_Exterior_Lantern_Solid_01a_PRE.prefab";
+        private const string PrefabCobbleMoss      = "Assets/_ExternalAssets/Models/EmaceArt/NecroPOLY Dark Corners/Prefabs/Assets/Roads/EA01_Env_Road_Cobble_Moss_02c_PRE.prefab";
 
-        // Nhạc nền BGM bản quyền miễn phí từ Unity Asset Store
-        private const string MusicMenuLevel1       = "Assets/Dynamic Music/Audio Files/Wasteland/Parts/Wasteland Menu Loop.wav";
-        private const string MusicMenuLevel2       = "Assets/Dynamic Music/Audio Files/Tension/Parts/Tension Menu Loop.wav";
-        private const string MusicCombatMain       = "Assets/Free Game Music Collection/Action Music/Free Action Track 1 (Loop).wav";
-        private const string MusicBossIntense      = "Assets/LogLog Games/Epic Combat Music Pack - Free/3. Time For a Revenge - 157bpm - LOOP 33s.wav";
+        // Nhạc nền BGM & âm thanh giao diện trong _ExternalAssets
+        private const string MusicMenuLevel1       = "Assets/_ExternalAssets/Audio/Dynamic Music/Audio Files/Wasteland/Parts/Wasteland Menu Loop.wav";
+        private const string MusicMenuLevel2       = "Assets/_ExternalAssets/Audio/Dynamic Music/Audio Files/Tension/Parts/Tension Menu Loop.wav";
+        private const string MusicCombatMain       = "Assets/_ExternalAssets/Audio/Free Game Music Collection/Action Music/Free Action Track 1 (Loop).wav";
+        private const string MusicBossIntense      = "Assets/_ExternalAssets/Audio/LogLog Games/Epic Combat Music Pack - Free/3. Time For a Revenge - 157bpm - LOOP 33s.wav";
+        private const string BloodlinesRoot        = "Assets/_ExternalAssets/UI/Alebardium/Bloodlines UI/";
+        private const string BloodlinesClickSfx    = "Assets/_ExternalAssets/UI/Alebardium/Bloodlines UI/Audio/Click Button SFX.wav";
 
         private static TMP_FontAsset _uiFont;
+        private static TMP_FontAsset _titleBloodlinesFont;
+        private static TMP_FontAsset _hudBloodlinesFont;
+        private static TMP_FontAsset _titleVnFont;
+        private static TMP_FontAsset _hudVnFont;
 
         [MenuItem("ZombieWar/Dựng Lại Toàn Bộ Asset & 2 Màn Chơi (MVC)")]
         public static void RebuildAll()
@@ -65,11 +72,18 @@ namespace ZombieWar.EditorTools
             BuildBothScenes();
         }
 
+        [MenuItem("ZombieWar/Dựng Lại 2 Màn Chơi (Giữ Nguyên Asset & Bloodlines UI)")]
         public static void BuildBothScenes()
         {
-            _uiFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(ZombieWarAssetBuilder.BasicTmpFontPath);
-            if (_uiFont == null)
-                _uiFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(ZombieWarAssetBuilder.BodyTmpFontPath);
+            _titleBloodlinesFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(BloodlinesRoot + "Fonts/ManufacturingConsent SDF.asset");
+            _hudBloodlinesFont   = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(BloodlinesRoot + "Fonts/MedievalSharp SDF.asset");
+            _titleVnFont         = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(ZombieWarAssetBuilder.TitleTmpFontPath);
+            _hudVnFont           = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(ZombieWarAssetBuilder.BodyTmpFontPath);
+            _uiFont              = _hudVnFont != null ? _hudVnFont : AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(ZombieWarAssetBuilder.BasicTmpFontPath);
+            if (_titleBloodlinesFont == null) _titleBloodlinesFont = _titleVnFont != null ? _titleVnFont : _uiFont;
+            if (_hudBloodlinesFont == null)   _hudBloodlinesFont   = _uiFont;
+            if (_titleVnFont == null)         _titleVnFont         = _uiFont;
+            if (_hudVnFont == null)           _hudVnFont           = _uiFont;
 
             BuildLevel1();
             BuildLevel2();
@@ -82,7 +96,7 @@ namespace ZombieWar.EditorTools
             AssetDatabase.SaveAssets();
 
             EditorSceneManager.OpenScene(Level1Path, OpenSceneMode.Single);
-            Debug.Log("[ZombieWarSceneBuilder] Đã dựng lại hoàn chỉnh Level 1 & Level 2 với Terrain tự nhiên đa lớp, cảnh quan sống động & nhạc nền thích ứng.");
+            Debug.Log("[ZombieWarSceneBuilder] Đã dựng lại hoàn chỉnh Level 1 & Level 2 với Bloodlines - Dark UI, Terrain LOD Mobile & nhạc nền thích ứng.");
         }
 
         private static void BuildLevel1()
@@ -93,6 +107,9 @@ namespace ZombieWar.EditorTools
             var envRoot = new GameObject("MoiTruong_Man1");
             Terrain terrain = BuildSculptedTerrain(envRoot.transform, isLevel2: false);
             BuildAsymmetricMilitaryOutpost(envRoot.transform, terrain);
+
+            WeaponConfig[] allWeapons = EnsureAllFiveWeaponConfigs();
+            BuildArmoryTableAndGreenZone(envRoot.transform, SnapOnTerrain(terrain, 4.4f, 3.8f, 0.04f), -35f, allWeapons);
 
             // Bake NavMeshSurface bằng PhysicsColliders (AI Navigation 2.0) — TerrainCollider + Obstacle NavMeshModifiers
             var navSurface = envRoot.AddComponent<NavMeshSurface>();
@@ -145,6 +162,9 @@ namespace ZombieWar.EditorTools
             var envRoot = new GameObject("MoiTruong_Man2");
             Terrain terrain = BuildSculptedTerrain(envRoot.transform, isLevel2: true);
             BuildAsymmetricHillFortress(envRoot.transform, terrain);
+
+            WeaponConfig[] allWeapons = EnsureAllFiveWeaponConfigs();
+            BuildArmoryTableAndGreenZone(envRoot.transform, new Vector3(-3.6f, 2.62f, 2.6f), 32f, allWeapons);
 
             var navSurface = envRoot.AddComponent<NavMeshSurface>();
             navSurface.agentTypeID = 0;
@@ -207,8 +227,8 @@ namespace ZombieWar.EditorTools
         private static Terrain BuildSculptedTerrain(Transform parent, bool isLevel2)
         {
             string dataPath = isLevel2
-                ? "Assets/_Game/Data/Terrain_Level2.asset"
-                : "Assets/_Game/Data/Terrain_Level1.asset";
+                ? "Assets/_Game/Data/Terrains/Terrain_Level2.asset"
+                : "Assets/_Game/Data/Terrains/Terrain_Level1.asset";
 
             if (AssetDatabase.LoadAssetAtPath<TerrainData>(dataPath) != null)
                 AssetDatabase.DeleteAsset(dataPath);
@@ -412,6 +432,10 @@ namespace ZombieWar.EditorTools
             sun.shadowBias = 0.05f;
             sun.shadowNormalBias = 0.35f;
 
+            // Chu kỳ ánh sáng động Ban Ngày -> Hoàng Hôn -> Ban Đêm (kích hoạt nhạc dồn dập & tăng zombie ban đêm)
+            var dayNight = lightingRoot.AddComponent<DayNightCycleController>();
+            dayNight.CauHinh(sun, isLevel2 ? -46f : -36f);
+
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = ZombieWarPalette.AmbientSky;
             RenderSettings.ambientEquatorColor = ZombieWarPalette.AmbientEquator;
@@ -504,11 +528,12 @@ namespace ZombieWar.EditorTools
                 }
             }
 
-            // Rào vô hình giữ người chơi trong lòng chảo 58x58m
+            // Rào vô hình giữ người chơi trong lòng chảo 58x58m + Viền VFX Neon xanh pastel báo khu giới hạn
             CreateInvisibleBoundary(parent, new Vector3(0f, 3f, 28.5f), new Vector3(58f, 6f, 1f));
             CreateInvisibleBoundary(parent, new Vector3(0f, 3f, -28.5f), new Vector3(58f, 6f, 1f));
             CreateInvisibleBoundary(parent, new Vector3(28.5f, 3f, 0f), new Vector3(1f, 6f, 58f));
             CreateInvisibleBoundary(parent, new Vector3(-28.5f, 3f, 0f), new Vector3(1f, 6f, 58f));
+            BuildNeonPastelBoundary(parent, 28.0f, 28.0f);
 
             // === CỤM 1 (TÂY BẮC): BÃI TRỰC THĂNG CỨU HỘ RƠI BỐC KHÓI ===
             var heli = PlaceMilitaryProp(parent, "Vehicles/Helicopter_001.prefab", SnapOnTerrain(terrain, -18.2f, 15.2f, -0.05f), 62f, true, 0.78f);
@@ -686,11 +711,12 @@ namespace ZombieWar.EditorTools
             PlaceLanternPost(parent, new Vector3(6.8f, 2.62f, -6.2f), -30f, 0.42f, isTeal: false, intensity: 14f, range: 17f);
             PlaceLanternPost(parent, new Vector3(-6.4f, 2.62f, 6.2f), 145f, 0.42f, isTeal: true, intensity: 12f, range: 16f);
 
-            // Rào vô hình quanh sân thung lũng
+            // Rào vô hình quanh sân thung lũng + Viền VFX Neon xanh pastel báo khu giới hạn
             CreateInvisibleBoundary(parent, new Vector3(0f, 3f, 29.5f), new Vector3(60f, 6f, 1f));
             CreateInvisibleBoundary(parent, new Vector3(0f, 3f, -29.5f), new Vector3(60f, 6f, 1f));
             CreateInvisibleBoundary(parent, new Vector3(29.5f, 3f, 0f), new Vector3(1f, 6f, 60f));
             CreateInvisibleBoundary(parent, new Vector3(-29.5f, 3f, 0f), new Vector3(1f, 6f, 60f));
+            BuildNeonPastelBoundary(parent, 29.0f, 29.0f);
 
             // === DƯỚI CHÂN ĐỒI: CHIẾN TRƯỜNG KỂ CHUYỆN BẤT ĐỐI XỨNG + TÀN TÍCH CỔ ===
             PlaceMilitaryProp(parent, "Buildings/Tower_003.prefab", SnapOnTerrain(terrain, -19.2f, 18.2f), 52f, true, 0.85f);
@@ -1024,6 +1050,15 @@ namespace ZombieWar.EditorTools
             bc.size = size;
         }
 
+        private static void BuildNeonPastelBoundary(Transform parent, float halfX, float halfZ)
+        {
+            var neonGo = new GameObject("VFX_BienGioiNeon");
+            neonGo.transform.SetParent(parent, false);
+            neonGo.transform.localPosition = Vector3.zero;
+            var neon = neonGo.AddComponent<ArenaBoundaryNeonVFX>();
+            neon.CauHinh(halfX, halfZ);
+        }
+
         private static GameObject PlaceMilitaryProp(Transform parent, string relativePrefabPath, Vector3 pos, float yawDeg, bool addColliderAndNavCut, float colliderFitRatio = 0.86f)
         {
             return PlaceAsset(parent, MilitaryRoot + relativePrefabPath, pos, yawDeg, 1f, addColliderAndNavCut, colliderFitRatio);
@@ -1094,9 +1129,204 @@ namespace ZombieWar.EditorTools
                 mod.overrideArea = true;
                 mod.area = 1; // Not Walkable
                 mod.applyToChildren = true;
+
+                // Gắn thẻ chất liệu bề mặt để súng bắn trúng phát đúng tiếng Kim loại / Gỗ / Bê tông / Đất cát
+                LoaiBeMatVaCham matType = SurfaceImpactClassifier.PhanLoaiTheoTuKhoa(assetPath.ToLowerInvariant());
+                if (matType != LoaiBeMatVaCham.KhongXacDinh)
+                {
+                    var surfTag = inst.AddComponent<SurfaceImpactTag>();
+                    surfTag.loaiBeMat = matType;
+                }
             }
 
             return inst;
+        }
+
+        // ==================== KHO 5 VŨ KHÍ + BÀN SÚNG & VÙNG XANH TƯƠNG TÁC ====================
+
+        private static WeaponConfig[] EnsureAllFiveWeaponConfigs()
+        {
+            const string gunAudioRoot = "Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/";
+            const string iconRoot = "Assets/_Game/UI/Sprites/Weapons/";
+
+            var m4 = EnsureSingleWeaponConfig(
+                "Assets/_Game/Data/Weapons/Weapon_M4Tactical.asset",
+                "Assets/_Game/Prefabs/Weapons/assault2.prefab",
+                iconRoot + "Icon_Weapon_M4Tactical.png",
+                ten: "M4-TACTICAL", loai: "SÚNG TRƯỜNG", moTa: "Cân bằng sát thương, tốc độ bắn & độ chính xác.",
+                chiSoAm: 0, dmg: 28f, rof: 8.5f, pellets: 1, spread: 2.2f, range: 34f, mag: 30, reload: 1.50f,
+                kb: 3.2f, recoil: 0.07f, kick: 4.2f, shake: 0.13f, muzzle: 0.90f, tracer: 0.055f,
+                aoe: false, aoeR: 0f, pierce: 1, pitch: 1.00f, vol: 0.58f,
+                chieuDaiChuan: 0.80f, khoiLuongKg: 3.4f,
+                fireClips: LoadClips(gunAudioRoot + "AssaultRifles/AutoGun_1p_01.wav", gunAudioRoot + "AssaultRifles/AutoGun_1p_02.wav"),
+                reloadClip: AssetDatabase.LoadAssetAtPath<AudioClip>(gunAudioRoot + "Pistols/Pistol_ClipIn_05.wav"),
+                preserveExistingCombatStats: true);
+
+            var jack = EnsureSingleWeaponConfig(
+                "Assets/_Game/Data/Weapons/Weapon_JackHammer.asset",
+                "Assets/_Game/Prefabs/Weapons/shotgun1.prefab",
+                iconRoot + "Icon_Weapon_JackHammer.png",
+                ten: "JACKHAMMER", loai: "SHOTGUN", moTa: "Bắn tỏa 6 viên tầm gần, đẩy lùi & nổ lan mạnh.",
+                chiSoAm: 1, dmg: 24f, rof: 1.65f, pellets: 6, spread: 11.5f, range: 24f, mag: 8, reload: 1.85f,
+                kb: 8.2f, recoil: 0.16f, kick: 11.0f, shake: 0.34f, muzzle: 1.55f, tracer: 0.085f,
+                aoe: true, aoeR: 2.6f, pierce: 1, pitch: 1.00f, vol: 0.76f,
+                chieuDaiChuan: 0.94f, khoiLuongKg: 4.6f,
+                fireClips: LoadClips(gunAudioRoot + "Shotguns/JackHammer_1p_01.wav", gunAudioRoot + "Shotguns/JackHammer_1p_02.wav", gunAudioRoot + "Shotguns/JackHammer_1p_03.wav"),
+                reloadClip: AssetDatabase.LoadAssetAtPath<AudioClip>(gunAudioRoot + "Shotguns/JackHammer_Reload.wav"),
+                preserveExistingCombatStats: true);
+
+            var heavySg = EnsureSingleWeaponConfig(
+                "Assets/_Game/Data/Weapons/Weapon_HeavyShotgun.asset",
+                "Assets/_Game/Prefabs/Weapons/shotgun2.prefab",
+                iconRoot + "Icon_Weapon_HeavyShotgun.png",
+                ten: "BREACHER-12", loai: "SHOTGUN NẶNG", moTa: "Hỏa lực cực đại 7 viên đạn ghém, thổi bay đàn zombie.",
+                chiSoAm: 2, dmg: 26f, rof: 1.25f, pellets: 7, spread: 13.0f, range: 21f, mag: 6, reload: 2.05f,
+                kb: 10.5f, recoil: 0.20f, kick: 13.5f, shake: 0.42f, muzzle: 1.75f, tracer: 0.095f,
+                aoe: true, aoeR: 3.0f, pierce: 1, pitch: 0.84f, vol: 0.86f,
+                chieuDaiChuan: 1.00f, khoiLuongKg: 5.8f,
+                fireClips: LoadClips(gunAudioRoot + "Shotguns/JackHammer_3p_01.wav", gunAudioRoot + "Shotguns/JackHammer_3p_02.wav", gunAudioRoot + "Shotguns/JackHammer_3p_03.wav"),
+                reloadClip: AssetDatabase.LoadAssetAtPath<AudioClip>(gunAudioRoot + "Shotguns/JackHammer_Reload.wav"),
+                preserveExistingCombatStats: false);
+
+            var smg = EnsureSingleWeaponConfig(
+                "Assets/_Game/Data/Weapons/Weapon_VectorSMG.asset",
+                "Assets/_Game/Prefabs/Weapons/smg2.prefab",
+                iconRoot + "Icon_Weapon_VectorSMG.png",
+                ten: "VECTOR-SMG", loai: "TIỂU LIÊN", moTa: "Gọn nhẹ 2.4kg, xả đạn siêu nhanh 12.5 viên/giây, giữ 100% tốc chạy.",
+                chiSoAm: 3, dmg: 16f, rof: 12.5f, pellets: 1, spread: 4.0f, range: 26f, mag: 42, reload: 1.30f,
+                kb: 1.9f, recoil: 0.045f, kick: 2.8f, shake: 0.08f, muzzle: 0.72f, tracer: 0.045f,
+                aoe: false, aoeR: 0f, pierce: 1, pitch: 1.12f, vol: 0.54f,
+                chieuDaiChuan: 0.37f, khoiLuongKg: 2.4f,
+                fireClips: LoadClips(gunAudioRoot + "Pistols/Zapper_1p_01.wav", gunAudioRoot + "Pistols/Zapper_1p_02.wav", gunAudioRoot + "Pistols/Zapper_1p_03.wav"),
+                reloadClip: AssetDatabase.LoadAssetAtPath<AudioClip>(gunAudioRoot + "Pistols/Pistol_ClipIn_05.wav"),
+                preserveExistingCombatStats: false);
+
+            var sniper = EnsureSingleWeaponConfig(
+                "Assets/_Game/Data/Weapons/Weapon_AntiMatSniper.asset",
+                "Assets/_Game/Prefabs/Weapons/sniper1.prefab",
+                iconRoot + "Icon_Weapon_AntiMatSniper.png",
+                ten: "BARRETT-50", loai: "BẮN TỈA", moTa: "Nòng dài xuyên thấu 2 mục tiêu, rất nặng 12.5kg (-28% tốc chạy).",
+                chiSoAm: 4, dmg: 125f, rof: 1.05f, pellets: 1, spread: 0.45f, range: 48f, mag: 5, reload: 2.15f,
+                kb: 9.5f, recoil: 0.22f, kick: 14.0f, shake: 0.45f, muzzle: 1.65f, tracer: 0.105f,
+                aoe: false, aoeR: 0f, pierce: 2, pitch: 0.96f, vol: 0.90f,
+                chieuDaiChuan: 1.44f, khoiLuongKg: 12.5f,
+                fireClips: LoadClips(gunAudioRoot + "SniperRifles/AntiMaterialRifle_1p_01.wav", gunAudioRoot + "SniperRifles/AntiMaterialRifle_1p_02.wav", gunAudioRoot + "SniperRifles/AntiMaterialRifle_1p_03.wav"),
+                reloadClip: AssetDatabase.LoadAssetAtPath<AudioClip>(gunAudioRoot + "Miniguns_loop/Minigun_Reload_04.wav"),
+                preserveExistingCombatStats: false);
+
+            AssetDatabase.SaveAssets();
+            return new[] { m4, jack, heavySg, smg, sniper };
+        }
+
+        private static WeaponConfig EnsureSingleWeaponConfig(
+            string assetPath, string prefabPath, string iconPath,
+            string ten, string loai, string moTa, int chiSoAm,
+            float dmg, float rof, int pellets, float spread, float range, int mag, float reload,
+            float kb, float recoil, float kick, float shake, float muzzle, float tracer,
+            bool aoe, float aoeR, int pierce, float pitch, float vol,
+            float chieuDaiChuan, float khoiLuongKg,
+            AudioClip[] fireClips, AudioClip reloadClip, bool preserveExistingCombatStats)
+        {
+            var cfg = AssetDatabase.LoadAssetAtPath<WeaponConfig>(assetPath);
+            bool moiTao = cfg == null;
+            if (moiTao)
+            {
+                cfg = ScriptableObject.CreateInstance<WeaponConfig>();
+                AssetDatabase.CreateAsset(cfg, assetPath);
+            }
+
+            if (moiTao || !preserveExistingCombatStats)
+            {
+                cfg.tenVuKhi = ten;
+                cfg.loaiSung = loai;
+                cfg.chiSoAmThanh = chiSoAm;
+                cfg.damage = dmg;
+                cfg.tocDoBan = rof;
+                cfg.soVienDanToa = pellets;
+                cfg.gocTanDan = spread;
+                cfg.tamBan = range;
+                cfg.dungLuongBangDan = mag;
+                cfg.thoiGianNapDan = reload;
+                cfg.lucDayLui = kb;
+                cfg.doGiatLui = recoil;
+                cfg.gocNangNong = kick;
+                cfg.doRungCamera = shake;
+                cfg.tiLeTiaLua = muzzle;
+                cfg.doRongTiaDan = tracer;
+                cfg.coDanNoLan = aoe;
+                cfg.banKinhNoLan = aoeR;
+                cfg.soXuyenThau = pierce;
+            }
+
+            // Luôn đảm bảo mô tả, hình ảnh xem trước, kích thước chuẩn từng loại, khối lượng vật lý & âm thanh súng được cập nhật đầy đủ
+            cfg.moTaNgan = moTa;
+            cfg.iconVuKhi = AssetDatabase.LoadAssetAtPath<Sprite>(iconPath);
+            cfg.amThanhBanRieng = fireClips;
+            cfg.amThanhNapDanRieng = reloadClip;
+            cfg.pitchAmThanh = pitch;
+            cfg.amLuongBan = vol;
+            cfg.tuDongScaleTheoTay = true;
+            cfg.chieuDaiMucTieuMet = chieuDaiChuan;
+            cfg.khoiLuongKg = khoiLuongKg;
+            if (cfg.modelPrefab == null)
+                cfg.modelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+
+            EditorUtility.SetDirty(cfg);
+            return cfg;
+        }
+
+        private static void BuildArmoryTableAndGreenZone(Transform parent, Vector3 pos, float yawDeg, WeaponConfig[] allWeapons)
+        {
+            var root = new GameObject("BanVuKhi_KhoSung");
+            root.transform.SetParent(parent, false);
+            root.transform.position = pos;
+            root.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
+
+            // Bàn gỗ quân sự dài chứa 5 khẩu súng (có BoxCollider + SurfaceImpactTag Gỗ)
+            var tablePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MilitaryRoot + "Decorations/Table_002.prefab");
+            if (tablePrefab != null)
+            {
+                var table = (GameObject)PrefabUtility.InstantiatePrefab(tablePrefab, root.transform);
+                table.name = "BanTrungBayVuKhi";
+                table.transform.localPosition = Vector3.zero;
+                table.transform.localRotation = Quaternion.identity;
+                table.transform.localScale = new Vector3(1.85f, 1.05f, 1.25f);
+                foreach (var c in table.GetComponentsInChildren<Collider>(true))
+                    Object.DestroyImmediate(c);
+                var bc = table.AddComponent<BoxCollider>();
+                bc.center = new Vector3(0f, 0.45f, 0f);
+                bc.size = new Vector3(1.55f, 0.90f, 0.78f);
+                int obsLayer = LayerMask.NameToLayer("Obstacle");
+                if (obsLayer >= 0) table.layer = obsLayer;
+                var surf = table.AddComponent<SurfaceImpactTag>();
+                surf.loaiBeMat = LoaiBeMatVaCham.Go;
+                var mod = table.AddComponent<NavMeshModifier>();
+                mod.overrideArea = true;
+                mod.area = 1;
+            }
+
+            // Hòm đạn trang trí 2 bên bàn vũ khí
+            var cratePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MilitaryRoot + "Decorations/Box_005.prefab");
+            if (cratePrefab != null)
+            {
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    var crate = (GameObject)PrefabUtility.InstantiatePrefab(cratePrefab, root.transform);
+                    crate.name = side < 0 ? "HomDanTrai" : "HomDanPhai";
+                    crate.transform.localPosition = new Vector3(side * 1.92f, 0f, -0.15f);
+                    crate.transform.localRotation = Quaternion.Euler(0f, side * 18f, 0f);
+                    crate.transform.localScale = Vector3.one * 0.78f;
+                    foreach (var c in crate.GetComponentsInChildren<Collider>(true))
+                        Object.DestroyImmediate(c);
+                }
+            }
+
+            var displayRoot = new GameObject("GocTrungBaySung");
+            displayRoot.transform.SetParent(root.transform, false);
+            displayRoot.transform.localPosition = Vector3.zero;
+
+            var armory = root.AddComponent<ArmoryZoneController>();
+            armory.CauHinh(allWeapons, 4.2f, displayRoot.transform);
         }
 
         // ==================== CỐT LÕI MVC, ÂM NHẠC THÍCH ỨNG & CHIẾN ĐẤU ====================
@@ -1146,7 +1376,37 @@ namespace ZombieWar.EditorTools
                     "Assets/_ExternalAssets/Audio/Zombie_Voice_Audio_Pack_Free/Tybug Studios/Zombie Voice Pack - Free/Zombie Death/zombie_death_004.wav",
                     "Assets/_ExternalAssets/Audio/Zombie_Voice_Audio_Pack_Free/Tybug Studios/Zombie Voice Pack - Free/Zombie Death/zombie_death_010.wav"),
                 trungDan: LoadClips(
-                    "Assets/_ExternalAssets/Audio/Zombie_Voice_Audio_Pack_Free/Tybug Studios/Zombie Voice Pack - Free/Zombie Grunt/zombie_grunt_006.wav"));
+                    "Assets/_ExternalAssets/Audio/Zombie_Voice_Audio_Pack_Free/Tybug Studios/Zombie Voice Pack - Free/Zombie Grunt/zombie_grunt_006.wav"),
+                clickUi: AssetDatabase.LoadAssetAtPath<AudioClip>(BloodlinesClickSfx));
+
+            sound.GanAmThanhSungMoRong(
+                shotgunNang: LoadClips(
+                    "Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/Shotguns/JackHammer_3p_01.wav",
+                    "Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/Shotguns/JackHammer_3p_02.wav",
+                    "Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/Shotguns/JackHammer_3p_03.wav"),
+                smg: LoadClips(
+                    "Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/Pistols/Zapper_1p_01.wav",
+                    "Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/Pistols/Zapper_1p_02.wav",
+                    "Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/Pistols/Zapper_1p_03.wav"),
+                sniper: LoadClips(
+                    "Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/SniperRifles/AntiMaterialRifle_1p_01.wav",
+                    "Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/SniperRifles/AntiMaterialRifle_1p_02.wav",
+                    "Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/SniperRifles/AntiMaterialRifle_1p_03.wav"));
+
+            sound.GanAmThanhBeMat(
+                kimLoai: LoadClips(
+                    "Assets/_Game/Audio/SFX/Impacts/Impact_Metal_01.wav",
+                    "Assets/_Game/Audio/SFX/Impacts/Impact_Metal_02.wav"),
+                go: LoadClips(
+                    "Assets/_Game/Audio/SFX/Impacts/Impact_Wood_01.wav",
+                    "Assets/_Game/Audio/SFX/Impacts/Impact_Wood_02.wav"),
+                beTongDa: LoadClips(
+                    "Assets/_Game/Audio/SFX/Impacts/Impact_Concrete_01.wav",
+                    "Assets/_Game/Audio/SFX/Impacts/Impact_Concrete_02.wav"),
+                datCat: LoadClips(
+                    "Assets/_Game/Audio/SFX/Impacts/Impact_Dirt_01.wav",
+                    "Assets/_Game/Audio/SFX/Impacts/Impact_Dirt_02.wav"),
+                coiBaoDong: AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Game/Audio/SFX/SFX_ZombieSurgeSiren.wav"));
 
             var vfxMgr = managerGo.AddComponent<PooledVFXManager>();
             vfxMgr.GanPrefabVFX(
@@ -1266,26 +1526,57 @@ namespace ZombieWar.EditorTools
             return list.ToArray();
         }
 
-        // ==================== GIAO DIỆN BASIC TACTICAL TỐI GIẢN ĐỒNG BỘ 100% ====================
+        // ==================== GIAO DIỆN BLOODLINES - DARK UI (GOTHIC CRIMSON + TIẾNG VIỆT ĐỒNG BỘ) ====================
 
         private static GameHUDView BuildBasicTacticalHUD(SoldierController soldier, string levelName, int levelIndex)
         {
-            var rectSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_Rect.png");
-            var panelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_BasicPanel.png");
-            var circleBtnSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_BasicCircleBtn.png");
-            var knobSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_BasicKnob.png");
-            var joyTicksSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_JoystickTicks.png");
-            var ringSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_Ring.png");
-            var circleSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_Circle.png");
-            var vignetteSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_Vignette.png");
+            // Fallback sprite nội bộ + icon vũ khí/hành động
+            var rectSprite      = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_Rect.png");
+            var panelFallback   = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_BasicPanel.png");
+            var circleFallback  = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_Circle.png");
+            var vignetteSprite  = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/UI_Vignette.png");
 
-            var iconCrosshair = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Crosshair.png");
-            var iconGrenade = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Grenade.png");
-            var iconSprint = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Sprint.png");
-            var iconReload = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Reload.png");
-            var iconGun = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Gun.png");
-            var iconPause = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Pause.png");
-            var iconMedkit = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Medkit.png");
+            var iconCrosshair   = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Crosshair.png");
+            var iconGrenade     = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Grenade.png");
+            var iconSprint      = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Sprint.png");
+            var iconReload      = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Reload.png");
+            var iconGun         = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Gun.png");
+            var iconPause       = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Pause.png");
+            var iconMedkit      = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Icon_Medkit.png");
+
+            // Tài sản chính chủ từ Bloodlines - Dark UI (Assets/_ExternalAssets/UI/Alebardium/Bloodlines UI/Textures/)
+            Sprite LoadBL(string rel, Sprite fb) => AssetDatabase.LoadAssetAtPath<Sprite>(BloodlinesRoot + "Textures/" + rel) ?? fb;
+
+            var frameMenuGray   = LoadBL("Frame/Frame_main_menu.png", panelFallback);
+            var frameMenuRed    = LoadBL("Frame/Frame_main_menu_red.png", panelFallback);
+            var frameNoticeV1   = LoadBL("Notice/Frame_notice_v1.png", panelFallback);
+            var frameNoticeV2   = LoadBL("Notice/Frame_notice_v2.png", panelFallback);
+            var frameInputGray  = LoadBL("Input Field/Frame_input.png", panelFallback);
+            var frameInputRed   = LoadBL("Input Field/Frame_input_red.png", panelFallback);
+
+            // Nút bấm Bloodlines có 4 trạng thái SpriteSwap (Default / Hover / Pressed / Disabled)
+            var btn1RedDef      = LoadBL("Button/Button1/Status_Red_Default.png", panelFallback);
+            var btn1RedHov      = LoadBL("Button/Button1/Status_Red_Hover.png", btn1RedDef);
+            var btn1GreyDef     = LoadBL("Button/Button1/Status_Grey_Default.png", panelFallback);
+            var btn1GreyHov     = LoadBL("Button/Button1/Status_Grey_Hover.png", btn1GreyDef);
+            var btn1Pressed     = LoadBL("Button/Button1/Status_Pressed.png", btn1GreyDef);
+            var btn1Disable     = LoadBL("Button/Button1/Status_Disable.png", btn1GreyDef);
+
+            var btn3RedDef      = LoadBL("Button/Button3/Button3_Status_Red_Default.png", btn1RedDef);
+            var btn3RedHov      = LoadBL("Button/Button3/Button3_Status_Red_Hover.png", btn3RedDef);
+            var btn3Pressed     = LoadBL("Button/Button3/Button3_Status_Pressed.png", btn3RedDef);
+            var btn3Disable     = LoadBL("Button/Button3/Button3_Status_Disable.png", btn3RedDef);
+
+            // Thanh máu mũi giáo xé rách & Thanh thể lực / đạn Bloodlines
+            var barHpEmpty      = LoadBL("Progress_Bar/Rectangle/Progress_Bar_Rectangle_empty_v2.png", rectSprite);
+            var barHpFull       = LoadBL("Progress_Bar/Rectangle/Progress_Bar_Rectangle_full_v2.png", rectSprite);
+            var barRectEmpty    = LoadBL("Progress_Bar/Rectangle/Progress_Bar_Rectangle_empty_v1.png", rectSprite);
+
+            // Vòng tròn la bàn Gothic cho Joystick, Bắn, Bom, Chạy
+            var roundDarkRing   = LoadBL("Progress_Bar/Round/Progress_Bar_Round_empty_v1_v4.png", circleFallback);
+            var roundRedRing    = LoadBL("Progress_Bar/Round/Progress_Bar_Round_full_v1.png", circleFallback);
+            var roundCompassDk  = LoadBL("Progress_Bar/Round/Progress_Bar_Round_empty_v2_v3.png", roundDarkRing);
+            var roundCompassRed = LoadBL("Progress_Bar/Round/Progress_Bar_Round_full_v2.png", roundRedRing);
 
             var canvasGo = new GameObject("HUD_Canvas");
             var canvas = canvasGo.AddComponent<Canvas>();
@@ -1313,167 +1604,211 @@ namespace ZombieWar.EditorTools
             StretchFull(safeGo.GetComponent<RectTransform>());
             safeGo.AddComponent<SafeAreaFitter>();
 
-            // ==================== LỚP HUD KHI ĐANG CHIẾN ĐẤU ====================
+            // ==================== LỚP HUD KHI ĐANG CHIẾN ĐẤU (BLOODLINES DARK UI) ====================
             var playLayer = CreateUIObject("LopHudKhiChoi", safeGo.transform);
             StretchFull(playLayer.GetComponent<RectTransform>());
 
-            // 1. Góc Trên-Trái: Khung Máu + Thể lực chạy + Tên màn chơi
-            var hpCard = CreateBasicCard("KhungTrangThai", playLayer.transform, panelSprite, ZombieWarPalette.PanelBg);
-            AnchorCorner(hpCard.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -24f), new Vector2(368f, 94f));
+            // 1. Góc Trên-Trái: Khung Máu mũi giáo Bloodlines + Thể lực + Tên màn chơi
+            var hpCard = CreateBasicCard("KhungTrangThai", playLayer.transform, frameMenuGray, new Color(1f, 1f, 1f, 0.90f));
+            AnchorCorner(hpCard.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(26f, -22f), new Vector2(404f, 110f));
 
-            var lvLabel = CreateTMP("TenManChoi", hpCard.transform, levelName, 14f, FontStyles.Normal, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Left);
-            AnchorCorner(lvLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -12f), new Vector2(218f, 20f));
+            var lvLabel = CreateTMP("TenManChoi", hpCard.transform, levelName, 14f, FontStyles.Bold, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Left, _hudVnFont);
+            lvLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            AnchorCorner(lvLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -14f), new Vector2(220f, 22f));
 
-            var hpTxt = CreateTMP("ChuMau", hpCard.transform, "HP 100 / 100", 16f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Right);
-            AnchorCorner(hpTxt.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-16f, -11f), new Vector2(126f, 22f));
+            var hpTxt = CreateTMP("ChuMau", hpCard.transform, "HP 100 / 100", 17f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Right, _hudBloodlinesFont);
+            hpTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            AnchorCorner(hpTxt.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-22f, -13f), new Vector2(138f, 24f));
 
-            // Biểu tượng chữ thập y tế nhỏ + Thanh HP phẳng gọn
             if (iconMedkit != null)
             {
                 var hpIconGo = CreateUIObject("IconHp", hpCard.transform);
-                AnchorCorner(hpIconGo.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -42f), new Vector2(18f, 18f));
+                AnchorCorner(hpIconGo.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -46f), new Vector2(22f, 22f));
                 var hpIconImg = hpIconGo.AddComponent<UnityEngine.UI.Image>();
                 hpIconImg.sprite = iconMedkit;
-                hpIconImg.color = ZombieWarPalette.HealthGreen;
+                hpIconImg.color = ZombieWarPalette.BloodHoverRed;
                 hpIconImg.raycastTarget = false;
             }
 
-            var hpBarBg = CreatePanel("NenThanhMau", hpCard.transform, rectSprite, new Color(1f, 1f, 1f, 0.12f));
-            AnchorCorner(hpBarBg.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(42f, -44f), new Vector2(310f, 14f));
+            // Thanh HP mũi giáo Bloodlines (nền xám rách + lớp fill đỏ máu rách sắc nét)
+            var hpBarBg = CreatePanel("NenThanhMau", hpCard.transform, barHpEmpty, new Color(0.85f, 0.85f, 0.85f, 0.95f));
+            hpBarBg.GetComponent<UnityEngine.UI.Image>().type = UnityEngine.UI.Image.Type.Simple;
+            AnchorCorner(hpBarBg.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(50f, -43f), new Vector2(332f, 28f));
 
             var hpFillGo = CreateUIObject("ThanhMauFill", hpBarBg.transform);
             StretchFull(hpFillGo.GetComponent<RectTransform>());
             var hpFillImg = hpFillGo.AddComponent<UnityEngine.UI.Image>();
-            hpFillImg.sprite = rectSprite;
+            hpFillImg.sprite = barHpFull;
             hpFillImg.type = UnityEngine.UI.Image.Type.Filled;
             hpFillImg.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
             hpFillImg.fillAmount = 1f;
-            hpFillImg.color = ZombieWarPalette.HealthGreen;
+            hpFillImg.color = Color.white;
             hpFillImg.raycastTarget = false;
 
-            // Thanh Thể lực chạy (mảnh gọn ngay dưới thanh HP)
-            var staLabel = CreateTMP("NhanTheLuc", hpCard.transform, "CHẠY", 11f, FontStyles.Bold, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Left);
-            AnchorCorner(staLabel.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 12f), new Vector2(42f, 16f));
+            // Thanh Thể lực chạy (thanh Bloodlines xám rách nhuộm Trắng Ngà / Vàng Hổ Phách)
+            var staLabel = CreateTMP("NhanTheLuc", hpCard.transform, "CHẠY", 12f, FontStyles.Bold, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Left, _hudVnFont);
+            staLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            AnchorCorner(staLabel.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(22f, 14f), new Vector2(48f, 18f));
 
-            var staBarBg = CreatePanel("NenThanhTheLuc", hpCard.transform, rectSprite, new Color(1f, 1f, 1f, 0.10f));
-            AnchorCorner(staBarBg.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(62f, 17f), new Vector2(290f, 7f));
+            var staBarBg = CreatePanel("NenThanhTheLuc", hpCard.transform, barRectEmpty, new Color(0.42f, 0.42f, 0.42f, 0.85f));
+            staBarBg.GetComponent<UnityEngine.UI.Image>().type = UnityEngine.UI.Image.Type.Simple;
+            AnchorCorner(staBarBg.GetComponent<RectTransform>(), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(74f, 16f), new Vector2(308f, 14f));
 
             var staFillGo = CreateUIObject("ThanhTheLucFill", staBarBg.transform);
             StretchFull(staFillGo.GetComponent<RectTransform>());
             var staFillImg = staFillGo.AddComponent<UnityEngine.UI.Image>();
-            staFillImg.sprite = rectSprite;
+            staFillImg.sprite = barRectEmpty;
             staFillImg.type = UnityEngine.UI.Image.Type.Filled;
             staFillImg.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
             staFillImg.fillAmount = 1f;
             staFillImg.color = ZombieWarPalette.StaminaFill;
             staFillImg.raycastTarget = false;
 
-            // 2. Góc Trên-Giữa: Đồng hồ sinh tồn + Đợt Zombie
-            var timerCard = CreateBasicCard("KhungDongHo", playLayer.transform, panelSprite, ZombieWarPalette.PanelBg);
-            AnchorCorner(timerCard.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(216f, 80f));
+            // 2. Góc Trên-Giữa: Đồng hồ sinh tồn + Đợt Zombie & Thời điểm Sáng/Tối (Khung Bloodlines viền đôi đỏ máu)
+            var timerCard = CreateBasicCard("KhungDongHo", playLayer.transform, frameNoticeV1, new Color(1f, 1f, 1f, 0.92f));
+            AnchorCorner(timerCard.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(304f, 88f));
 
-            var timerTxt = CreateTMP("ChuDongHo", timerCard.transform, "03:00", 34f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
-            AnchorCorner(timerTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(196f, 40f));
+            var timerTxt = CreateTMP("ChuDongHo", timerCard.transform, "03:00", 36f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center, _hudBloodlinesFont);
+            timerTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            AnchorCorner(timerTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -13f), new Vector2(260f, 42f));
 
-            var waveTxt = CreateTMP("ChuDotZombie", timerCard.transform, "ĐỢT 1 / 6", 14f, FontStyles.Bold, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Center);
-            AnchorCorner(waveTxt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(196f, 20f));
+            var waveTxt = CreateTMP("ChuDotZombie", timerCard.transform, "ĐỢT 1/6 • BAN NGÀY", 15f, FontStyles.Bold, ZombieWarPalette.AccentAmber, TextAlignmentOptions.Center, _hudVnFont);
+            waveTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            AnchorCorner(waveTxt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(280f, 22f));
 
-            // 3. Góc Trên-Phải: Hạ gục / Điểm + Nút Tạm dừng (cùng chiều cao 56px, thẳng hàng mép trên)
-            var scoreCard = CreateBasicCard("KhungDiem", playLayer.transform, panelSprite, ZombieWarPalette.PanelBg);
-            AnchorCorner(scoreCard.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-96f, -24f), new Vector2(248f, 56f));
+            // 2b. Thanh giai đoạn Chuẩn Bị 30s chọn súng + Nút CHIẾN ĐẤU NGAY
+            var prepRoot = CreateUIObject("KhungChuanBi", playLayer.transform);
+            AnchorCorner(prepRoot.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -118f), new Vector2(660f, 118f));
+            var prepTipBg = CreateBasicCard("ThanhThongTinChuanBi", prepRoot.transform, frameNoticeV2, new Color(0.75f, 1.0f, 0.84f, 0.94f));
+            AnchorCorner(prepTipBg.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(660f, 44f));
+            var prepTxt = CreateTMP("ChuChuanBi", prepTipBg.transform, "ĐI VÀO VÙNG XANH CHỌN SÚNG  •  TỰ CHIẾN ĐẤU SAU 30s", 16f, FontStyles.Bold, new Color(0.32f, 1.0f, 0.60f, 1f), TextAlignmentOptions.Center, _hudVnFont);
+            prepTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            StretchFull(prepTxt.rectTransform);
 
-            var killsTxt = CreateTMP("ChuHaGuc", scoreCard.transform, "HẠ GỤC 0  |  0", 18f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
+            var readyFightBtn = CreateBloodlinesButton("NutSanSangChienDau", prepRoot.transform,
+                btn3RedDef, btn3RedHov, btn3Pressed, btn3Disable,
+                "CHIẾN ĐẤU NGAY", 26f, FontStyles.Normal, ZombieWarPalette.BloodHoverRed, _titleVnFont);
+            AnchorCorner(readyFightBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(344f, 60f));
+            prepRoot.SetActive(false);
+
+            // 3. Góc Trên-Phải: Hạ gục / Điểm + Nút Tạm dừng (Khung Bloodlines đen viền xám & viền đỏ)
+            var scoreCard = CreateBasicCard("KhungDiem", playLayer.transform, frameInputGray, new Color(1f, 1f, 1f, 0.92f));
+            AnchorCorner(scoreCard.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-96f, -22f), new Vector2(272f, 58f));
+
+            var killsTxt = CreateTMP("ChuHaGuc", scoreCard.transform, "HẠ GỤC 0  |  0", 18f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center, _hudVnFont);
+            killsTxt.textWrappingMode = TextWrappingModes.NoWrap;
             StretchFull(killsTxt.rectTransform);
 
-            var pauseBtn = CreateBasicIconButton("NutTamDung", playLayer.transform, panelSprite, iconPause, ZombieWarPalette.PanelBg, ZombieWarPalette.TextPrimary, 26f);
-            AnchorCorner(pauseBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-28f, -24f), new Vector2(56f, 56f));
+            var pauseBtn = CreateBasicIconButton("NutTamDung", playLayer.transform, frameInputRed, iconPause, new Color(1f, 1f, 1f, 0.94f), ZombieWarPalette.TextPrimary, 26f);
+            AnchorCorner(pauseBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-26f, -22f), new Vector2(58f, 58f));
 
-            // Thông báo đợt / nhặt hộp cấp cứu (dạng thanh basic tinh gọn)
-            var bannerGo = CreateBasicCard("ThongBaoDot", playLayer.transform, panelSprite, new Color(0.08f, 0.09f, 0.11f, 0.92f));
+            // 3b. Nút bật/tắt chế độ Tự Ngắm Zombie (ngay dưới Khung Điểm góc Trên-Phải — dễ chạm trên iPhone)
+            var autoAimBtn = CreateBloodlinesButton("NutTuDongNgam", playLayer.transform,
+                btn1GreyDef, btn1GreyHov, btn1Pressed, btn1Disable,
+                "TỰ NGẮM: BẬT", 16f, FontStyles.Bold, ZombieWarPalette.TextPrimary, _hudVnFont);
+            var autoAimRt = autoAimBtn.GetComponent<RectTransform>();
+            AnchorCorner(autoAimRt, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-26f, -92f), new Vector2(246f, 54f));
+            var autoAimBg = autoAimBtn.GetComponent<UnityEngine.UI.Image>();
+            var autoAimTxt = autoAimBtn.GetComponentInChildren<TextMeshProUGUI>();
+            autoAimTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            if (iconCrosshair != null)
+            {
+                var aaIconGo = CreateUIObject("IconTuNgam", autoAimBtn.transform);
+                AnchorCorner(aaIconGo.GetComponent<RectTransform>(), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(26f, 26f));
+                var aaIconImg = aaIconGo.AddComponent<UnityEngine.UI.Image>();
+                aaIconImg.sprite = iconCrosshair;
+                aaIconImg.color = ZombieWarPalette.TextPrimary;
+                aaIconImg.raycastTarget = false;
+                autoAimTxt.rectTransform.offsetMin = new Vector2(36f, 0f);
+            }
+
+            // Thông báo đợt / nhặt hộp cấp cứu / cảnh báo còi 3s zombie tăng trưởng (khung Notice v2 Bloodlines rộng gọn 1 dòng)
+            var bannerGo = CreateBasicCard("ThongBaoDot", playLayer.transform, frameNoticeV2, new Color(1f, 1f, 1f, 0.94f));
             var bannerRect = bannerGo.GetComponent<RectTransform>();
-            AnchorCorner(bannerRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -116f), new Vector2(520f, 46f));
-            var bannerTxt = CreateTMP("ChuThongBao", bannerGo.transform, "SINH TỒN 03:00", 18f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
+            AnchorCorner(bannerRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -120f), new Vector2(820f, 58f));
+            var bannerTxt = CreateTMP("ChuThongBao", bannerGo.transform, "SINH TỒN 03:00", 19f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center, _hudVnFont);
+            bannerTxt.textWrappingMode = TextWrappingModes.NoWrap;
             StretchFull(bannerTxt.rectTransform);
 
-            // 4. Góc Dưới-Trái: VirtualJoystick đồng bộ cùng phong cách Dark Basic + 4 mũi tên định hướng
+            // Cảnh báo vùng bom nổ nguy hiểm (chỉ bật khi người chơi đang đứng trong bán kính bom nổ)
+            var bombWarnGo = CreateBasicCard("KhungCanhBaoBomNo", playLayer.transform, frameNoticeV1, new Color(1.0f, 0.34f, 0.34f, 0.96f));
+            AnchorCorner(bombWarnGo.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -186f), new Vector2(680f, 56f));
+            var bombWarnTxt = CreateTMP("ChuCanhBaoBomNo", bombWarnGo.transform, "NGUY HIỂM — CHẠY KHỎI VÙNG BOM NỔ! (2.0s)", 19f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center, _hudVnFont);
+            bombWarnTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            StretchFull(bombWarnTxt.rectTransform);
+            bombWarnGo.SetActive(false);
+
+            // 4. Góc Dưới-Trái: VirtualJoystick la bàn 8 mũi Gothic Bloodlines + Núm vòng tròn đỏ máu (phóng lớn tối ưu thao tác ngón cái iPhone)
             var joyBaseGo = CreateUIObject("VirtualJoystick", playLayer.transform);
             var joyBaseRect = joyBaseGo.GetComponent<RectTransform>();
-            AnchorCorner(joyBaseRect, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(44f, 44f), new Vector2(212f, 212f));
+            AnchorCorner(joyBaseRect, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(44f, 38f), new Vector2(296f, 296f));
             var joyBgImg = joyBaseGo.AddComponent<UnityEngine.UI.Image>();
-            joyBgImg.sprite = circleBtnSprite;
+            joyBgImg.sprite = roundCompassDk;
             joyBgImg.color = ZombieWarPalette.JoystickRing;
             joyBgImg.raycastTarget = true;
-
-            var joyTicksGo = CreateUIObject("MuiTenJoystick", joyBaseGo.transform);
-            StretchFull(joyTicksGo.GetComponent<RectTransform>());
-            var joyTicksImg = joyTicksGo.AddComponent<UnityEngine.UI.Image>();
-            joyTicksImg.sprite = joyTicksSprite != null ? joyTicksSprite : ringSprite;
-            joyTicksImg.color = ZombieWarPalette.ControlBorder;
-            joyTicksImg.raycastTarget = false;
 
             var joyKnobGo = CreateUIObject("NumJoystick", joyBaseGo.transform);
             var joyKnobRect = joyKnobGo.GetComponent<RectTransform>();
             joyKnobRect.anchorMin = new Vector2(0.5f, 0.5f);
             joyKnobRect.anchorMax = new Vector2(0.5f, 0.5f);
             joyKnobRect.pivot = new Vector2(0.5f, 0.5f);
-            joyKnobRect.sizeDelta = new Vector2(82f, 82f);
+            joyKnobRect.sizeDelta = new Vector2(116f, 116f);
             joyKnobRect.anchoredPosition = Vector2.zero;
             var knobImg = joyKnobGo.AddComponent<UnityEngine.UI.Image>();
-            knobImg.sprite = knobSprite != null ? knobSprite : circleSprite;
+            knobImg.sprite = roundRedRing;
             knobImg.color = ZombieWarPalette.JoystickKnob;
             knobImg.raycastTarget = false;
 
             var joyComp = joyBaseGo.AddComponent<VirtualJoystick>();
-            joyComp.CauHinh(joyBaseRect, joyKnobRect, 72f);
+            joyComp.CauHinh(joyBaseRect, joyKnobRect, 96f);
 
-            // 5. Góc Dưới-Phải: Khung Vũ Khí & Đạn + Nút Nạp Đạn (tách 2 cột trái/phải rõ ràng, không chạm chữ)
-            var weaponCardGo = CreateBasicCard("NutDoiSung", playLayer.transform, panelSprite, ZombieWarPalette.PanelBg);
-            AnchorCorner(weaponCardGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-112f, 228f), new Vector2(332f, 90f));
+            // 5. Góc Dưới-Phải: Khung Vũ Khí & Đạn phóng rộng rãi (476x138 — tách hẳn hàng thông số khối lượng không bị ghi đè!)
+            var weaponCardGo = CreateBasicCard("NutDoiSung", playLayer.transform, btn1GreyDef, new Color(1f, 1f, 1f, 0.94f));
+            AnchorCorner(weaponCardGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-150f, 276f), new Vector2(476f, 138f));
             var weaponCardImg = weaponCardGo.GetComponent<UnityEngine.UI.Image>();
             weaponCardImg.raycastTarget = true;
             var switchBtn = weaponCardGo.AddComponent<UnityEngine.UI.Button>();
             switchBtn.targetGraphic = weaponCardImg;
-            ApplyBasicButtonColors(switchBtn);
+            ApplyBloodlinesSpriteSwap(switchBtn, btn1GreyHov, btn1Pressed, btn1Disable);
 
-            if (iconGun != null)
-            {
-                var gIconGo = CreateUIObject("IconSung", weaponCardGo.transform);
-                AnchorCorner(gIconGo.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(14f, -15f), new Vector2(30f, 22f));
-                var gIconImg = gIconGo.AddComponent<UnityEngine.UI.Image>();
-                gIconImg.sprite = iconGun;
-                gIconImg.preserveAspect = true;
-                gIconImg.color = ZombieWarPalette.TextSecondary;
-                gIconImg.raycastTarget = false;
-            }
+            var gIconGo = CreateUIObject("IconSung", weaponCardGo.transform);
+            AnchorCorner(gIconGo.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -12f), new Vector2(92f, 44f));
+            var gIconImg = gIconGo.AddComponent<UnityEngine.UI.Image>();
+            gIconImg.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/UI/Sprites/Weapons/Icon_Weapon_M4Tactical.png") ?? iconGun;
+            gIconImg.preserveAspect = true;
+            gIconImg.color = Color.white;
+            gIconImg.raycastTarget = false;
 
-            var gunNameTxt = CreateTMP("TenSung", weaponCardGo.transform, "M4-TACTICAL", 16f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Left);
+            var gunNameTxt = CreateTMP("TenSung", weaponCardGo.transform, "M4-TACTICAL", 22f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Left, _hudBloodlinesFont);
             gunNameTxt.textWrappingMode = TextWrappingModes.NoWrap;
-            AnchorCorner(gunNameTxt.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(50f, -14f), new Vector2(148f, 24f));
+            AnchorCorner(gunNameTxt.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(116f, -18f), new Vector2(204f, 34f));
 
-            var gunCodeTxt = CreateTMP("MaSung", weaponCardGo.transform, "1/2  •  SÚNG TRƯỜNG", 12f, FontStyles.Normal, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Left);
-            gunCodeTxt.textWrappingMode = TextWrappingModes.NoWrap;
-            AnchorCorner(gunCodeTxt.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(14f, -45f), new Vector2(180f, 18f));
-
-            var ammoTxt = CreateTMP("ChuDan", weaponCardGo.transform, "30 / 30", 25f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Right);
+            var ammoTxt = CreateTMP("ChuDan", weaponCardGo.transform, "30 / \u221E", 34f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Right, _hudBloodlinesFont);
             ammoTxt.textWrappingMode = TextWrappingModes.NoWrap;
-            AnchorCorner(ammoTxt.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-14f, 6f), new Vector2(124f, 34f));
+            AnchorCorner(ammoTxt.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-18f, -14f), new Vector2(146f, 42f));
 
-            // Thanh tiến độ băng đạn / nạp đạn sát đáy khung súng
-            var ammoBarBg = CreatePanel("NenThanhDan", weaponCardGo.transform, rectSprite, new Color(1f, 1f, 1f, 0.12f));
-            AnchorCorner(ammoBarBg.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 11f), new Vector2(304f, 5f));
+            // Hàng riêng biệt phía dưới tên súng cho Loại súng + Khối lượng vật lý (440px rộng thoáng, tuyệt đối không chồng chữ!)
+            var gunCodeTxt = CreateTMP("MaSung", weaponCardGo.transform, "1/2  •  SÚNG TRƯỜNG  •  3.4kg (-2% tốc chạy)", 14.5f, FontStyles.Bold, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Left, _hudVnFont);
+            gunCodeTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            AnchorCorner(gunCodeTxt.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -72f), new Vector2(440f, 26f));
+
+            // Thanh băng đạn / nạp đạn Bloodlines sắc nét ở đáy khung súng
+            var ammoBarBg = CreatePanel("NenThanhDan", weaponCardGo.transform, barRectEmpty, new Color(0.35f, 0.35f, 0.35f, 0.85f));
+            ammoBarBg.GetComponent<UnityEngine.UI.Image>().type = UnityEngine.UI.Image.Type.Simple;
+            AnchorCorner(ammoBarBg.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(440f, 13f));
             var ammoFillGo = CreateUIObject("ThanhNapDanFill", ammoBarBg.transform);
             StretchFull(ammoFillGo.GetComponent<RectTransform>());
             var ammoFillImg = ammoFillGo.AddComponent<UnityEngine.UI.Image>();
-            ammoFillImg.sprite = rectSprite;
+            ammoFillImg.sprite = barRectEmpty;
             ammoFillImg.type = UnityEngine.UI.Image.Type.Filled;
             ammoFillImg.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
             ammoFillImg.fillAmount = 1f;
             ammoFillImg.color = ZombieWarPalette.TextPrimary;
             ammoFillImg.raycastTarget = false;
 
-            // Nút Nạp đạn đồng bộ ngay cạnh phải khung súng
-            var reloadGo = CreateBasicCard("NutNapDan", playLayer.transform, panelSprite, ZombieWarPalette.PanelBg);
-            AnchorCorner(reloadGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-36f, 228f), new Vector2(68f, 90f));
+            // Nút Nạp đạn đồng bộ chiều cao 138px cùng khung Vũ khí
+            var reloadGo = CreateBasicCard("NutNapDan", playLayer.transform, frameNoticeV1, new Color(1f, 1f, 1f, 0.96f));
+            AnchorCorner(reloadGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-34f, 276f), new Vector2(104f, 138f));
             var reloadImg = reloadGo.GetComponent<UnityEngine.UI.Image>();
             reloadImg.raycastTarget = true;
             var reloadBtn = reloadGo.AddComponent<UnityEngine.UI.Button>();
@@ -1483,197 +1818,365 @@ namespace ZombieWar.EditorTools
             if (iconReload != null)
             {
                 var rIconGo = CreateUIObject("IconNapDan", reloadGo.transform);
-                AnchorCorner(rIconGo.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -15f), new Vector2(34f, 34f));
+                AnchorCorner(rIconGo.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -26f), new Vector2(44f, 44f));
                 var rIconImg = rIconGo.AddComponent<UnityEngine.UI.Image>();
                 rIconImg.sprite = iconReload;
                 rIconImg.color = ZombieWarPalette.TextPrimary;
                 rIconImg.raycastTarget = false;
             }
-            var reloadLbl = CreateTMP("ChuNapDan", reloadGo.transform, "NẠP", 13f, FontStyles.Bold, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Center);
-            AnchorCorner(reloadLbl.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(60f, 20f));
+            var reloadLbl = CreateTMP("ChuNapDan", reloadGo.transform, "NẠP", 18.5f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center, _hudVnFont);
+            AnchorCorner(reloadLbl.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 24f), new Vector2(88f, 28f));
 
-            // 6. Cụm 3 nút hành động đồng bộ tuyệt đối (BẮN • BOM • CHẠY)
-            // 6a. Nút BẮN (lớn nhất, góc dưới phải)
+            // 6. Cụm 3 nút hành động Bloodlines Round Medallions phóng lớn tối ưu iPhone (BẮN • BOM • CHẠY)
+            // 6a. Nút BẮN (La bàn Gothic đỏ máu lớn nhất để thao tác cực thoải mái trên màn hình điện thoại)
             var fireGo = CreateUIObject("NutBan", playLayer.transform);
-            AnchorCorner(fireGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-36f, 42f), new Vector2(164f, 164f));
+            AnchorCorner(fireGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-34f, 34f), new Vector2(226f, 226f));
             var fireImg = fireGo.AddComponent<UnityEngine.UI.Image>();
-            fireImg.sprite = circleBtnSprite;
+            fireImg.sprite = roundCompassRed;
             fireImg.color = ZombieWarPalette.FireAccentBg;
             fireImg.raycastTarget = true;
-
-            var fireRingGo = CreateUIObject("VienNutBan", fireGo.transform);
-            StretchFull(fireRingGo.GetComponent<RectTransform>());
-            var fireRingImg = fireRingGo.AddComponent<UnityEngine.UI.Image>();
-            fireRingImg.sprite = ringSprite;
-            fireRingImg.color = ZombieWarPalette.FireAccentRing;
-            fireRingImg.raycastTarget = false;
 
             if (iconCrosshair != null)
             {
                 var cIconGo = CreateUIObject("IconTamBan", fireGo.transform);
-                AnchorCorner(cIconGo.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 14f), new Vector2(60f, 60f));
+                AnchorCorner(cIconGo.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 20f), new Vector2(58f, 58f));
                 var cIconImg = cIconGo.AddComponent<UnityEngine.UI.Image>();
                 cIconImg.sprite = iconCrosshair;
                 cIconImg.color = ZombieWarPalette.TextPrimary;
                 cIconImg.raycastTarget = false;
             }
-            var fireLabel = CreateTMP("ChuNutBan", fireGo.transform, "BẮN", 18f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
-            AnchorCorner(fireLabel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 22f), new Vector2(120f, 26f));
+            var fireLabel = CreateTMP("ChuNutBan", fireGo.transform, "BẮN", 27f, FontStyles.Normal, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center, _titleVnFont);
+            AnchorCorner(fireLabel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 58f), new Vector2(130f, 34f));
 
             var holdFire = fireGo.AddComponent<HoldButton>();
-            holdFire.CauHinhMau(fireImg, ZombieWarPalette.FireAccentBg, new Color(0.75f, 0.18f, 0.18f, 0.94f));
+            holdFire.CauHinhMau(fireImg, ZombieWarPalette.FireAccentBg, new Color(1f, 0.72f, 0.72f, 1f));
 
-            // 6b. Nút NÉM BOM (đồng bộ vòng tròn tối giản + icon lựu đạn + vòng hồi chiêu)
+            // 6b. Nút NÉM BOM 2 trạng thái phóng lớn (Bấm nhanh ném 1.5m | Giữ & Kéo ngắm quỹ đạo parabol 360°)
             var bombGo = CreateUIObject("NutNemBom", playLayer.transform);
-            AnchorCorner(bombGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-218f, 44f), new Vector2(108f, 108f));
+            AnchorCorner(bombGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-280f, 40f), new Vector2(154f, 154f));
             var bombImg = bombGo.AddComponent<UnityEngine.UI.Image>();
-            bombImg.sprite = circleBtnSprite;
-            bombImg.color = ZombieWarPalette.ControlFill;
+            bombImg.sprite = roundDarkRing;
+            bombImg.color = new Color(0.95f, 0.95f, 0.95f, 0.94f);
             bombImg.raycastTarget = true;
-            var bombBtn = bombGo.AddComponent<UnityEngine.UI.Button>();
-            bombBtn.targetGraphic = bombImg;
-            ApplyBasicButtonColors(bombBtn);
-
-            var bombRingGo = CreateUIObject("VienNutBom", bombGo.transform);
-            StretchFull(bombRingGo.GetComponent<RectTransform>());
-            var bombRingImg = bombRingGo.AddComponent<UnityEngine.UI.Image>();
-            bombRingImg.sprite = ringSprite;
-            bombRingImg.color = ZombieWarPalette.ControlBorder;
-            bombRingImg.raycastTarget = false;
+            var bombThrowBtn = bombGo.AddComponent<BombThrowButton>();
 
             var bombCdGo = CreateUIObject("VongHoiBom", bombGo.transform);
             StretchFull(bombCdGo.GetComponent<RectTransform>());
             var bombCdImg = bombCdGo.AddComponent<UnityEngine.UI.Image>();
-            bombCdImg.sprite = circleSprite;
+            bombCdImg.sprite = roundRedRing;
             bombCdImg.type = UnityEngine.UI.Image.Type.Filled;
             bombCdImg.fillMethod = UnityEngine.UI.Image.FillMethod.Radial360;
             bombCdImg.fillAmount = 0f;
-            bombCdImg.color = new Color(0.04f, 0.05f, 0.07f, 0.78f);
+            bombCdImg.color = new Color(0.95f, 0.95f, 0.95f, 0.88f);
             bombCdImg.raycastTarget = false;
 
             if (iconGrenade != null)
             {
                 var bIconGo = CreateUIObject("IconBom", bombGo.transform);
-                AnchorCorner(bIconGo.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(40f, 40f));
+                AnchorCorner(bIconGo.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 17f), new Vector2(42f, 42f));
                 var bIconImg = bIconGo.AddComponent<UnityEngine.UI.Image>();
                 bIconImg.sprite = iconGrenade;
                 bIconImg.color = ZombieWarPalette.TextPrimary;
                 bIconImg.raycastTarget = false;
             }
-            var bombCdTxt = CreateTMP("TrangThaiBom", bombGo.transform, "BOM", 14f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
-            AnchorCorner(bombCdTxt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(92f, 22f));
+            var bombCdTxt = CreateTMP("TrangThaiBom", bombGo.transform, "BOM", 19f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center, _hudBloodlinesFont);
+            AnchorCorner(bombCdTxt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(108f, 28f));
+            bombThrowBtn.CauHinh(bombImg, bombCdTxt);
 
-            // 6c. Nút CHẠY NHANH (HoldButton đồng bộ 100% cùng kiểu dáng & font với BOM và BẮN)
+            // 6c. Nút CHẠY NHANH phóng lớn (HoldButton đồng bộ huy chương Bloodlines với BOM & BẮN)
             var sprintGo = CreateUIObject("NutChay", playLayer.transform);
-            AnchorCorner(sprintGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-344f, 44f), new Vector2(104f, 104f));
+            AnchorCorner(sprintGo.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-452f, 40f), new Vector2(148f, 148f));
             var sprintImg = sprintGo.AddComponent<UnityEngine.UI.Image>();
-            sprintImg.sprite = circleBtnSprite;
-            sprintImg.color = ZombieWarPalette.ControlFill;
+            sprintImg.sprite = roundDarkRing;
+            sprintImg.color = new Color(0.95f, 0.95f, 0.95f, 0.94f);
             sprintImg.raycastTarget = true;
-
-            var sprintRingGo = CreateUIObject("VienNutChay", sprintGo.transform);
-            StretchFull(sprintRingGo.GetComponent<RectTransform>());
-            var sprintRingImg = sprintRingGo.AddComponent<UnityEngine.UI.Image>();
-            sprintRingImg.sprite = ringSprite;
-            sprintRingImg.color = ZombieWarPalette.ControlBorder;
-            sprintRingImg.raycastTarget = false;
 
             if (iconSprint != null)
             {
                 var sIconGo = CreateUIObject("IconChay", sprintGo.transform);
-                AnchorCorner(sIconGo.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(38f, 38f));
+                AnchorCorner(sIconGo.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 16f), new Vector2(40f, 40f));
                 var sIconImg = sIconGo.AddComponent<UnityEngine.UI.Image>();
                 sIconImg.sprite = iconSprint;
                 sIconImg.color = ZombieWarPalette.TextPrimary;
                 sIconImg.raycastTarget = false;
             }
-            var sprintLbl = CreateTMP("ChuChay", sprintGo.transform, "CHẠY", 14f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
-            AnchorCorner(sprintLbl.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(88f, 22f));
+            var sprintLbl = CreateTMP("ChuChay", sprintGo.transform, "CHẠY", 21f, FontStyles.Normal, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center, _titleVnFont);
+            AnchorCorner(sprintLbl.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(108f, 28f));
 
             var holdSprint = sprintGo.AddComponent<HoldButton>();
-            holdSprint.CauHinhMau(sprintImg, ZombieWarPalette.ControlFill, new Color(0.24f, 0.28f, 0.34f, 0.92f));
+            holdSprint.CauHinhMau(sprintImg, new Color(0.95f, 0.95f, 0.95f, 0.94f), new Color(1.0f, 0.72f, 0.52f, 1f));
 
-            // ==================== MENU CHÍNH BASIC SẠCH GỌN ====================
-            var startPanel = CreateOverlayBackdrop("PanelMenuChinh", safeGo.transform, 0.42f);
-            var startCard = CreateBasicCard("KhungMenuChinh", startPanel.transform, panelSprite, new Color(0.08f, 0.09f, 0.11f, 0.92f));
-            AnchorCorner(startCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(720f, 490f));
+            // ==================== MENU CHÍNH BLOODLINES DARK GOTHIC (CÓ NÚT CHỈNH FPS 30/45/60) ====================
+            var startPanel = CreateOverlayBackdrop("PanelMenuChinh", safeGo.transform, 0.46f);
+            var startCard = CreateBasicCard("KhungMenuChinh", startPanel.transform, frameMenuRed, new Color(1f, 1f, 1f, 0.95f));
+            AnchorCorner(startCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(740f, 512f));
 
             var titleWrap = CreateUIObject("TieuDeMenu", startCard.transform);
             var titleWrapRect = titleWrap.GetComponent<RectTransform>();
-            AnchorCorner(titleWrapRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(640f, 92f));
+            AnchorCorner(titleWrapRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(680f, 102f));
 
-            var titleTxt = CreateTMP("ChuTieuDeChinh", titleWrap.transform, "ZOMBIE SURVIVAL", 46f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
-            AnchorCorner(titleTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(640f, 56f));
+            var titleTxt = CreateTMP("ChuTieuDeChinh", titleWrap.transform, "ZOMBIE SURVIVAL", 58f, FontStyles.Normal, ZombieWarPalette.BloodHoverRed, TextAlignmentOptions.Center, _titleBloodlinesFont);
+            AnchorCorner(titleTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(680f, 68f));
 
-            var tagTxt = CreateTMP("PhuDeMenu", titleWrap.transform, $"SINH TỒN 3 PHÚT  •  {levelName}", 16f, FontStyles.Normal, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Center);
-            AnchorCorner(tagTxt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(640f, 24f));
+            var tagTxt = CreateTMP("PhuDeMenu", titleWrap.transform, $"SINH TỒN 3 PHÚT  •  {levelName}", 16.5f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center, _hudVnFont);
+            AnchorCorner(tagTxt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 4f), new Vector2(660f, 26f));
 
-            var briefBg = CreatePanel("KhungHuongDan", startCard.transform, panelSprite, new Color(0.03f, 0.04f, 0.05f, 0.64f));
-            AnchorCorner(briefBg.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -142f), new Vector2(640f, 70f));
-            var subTxt = CreateTMP("MoTaNhiemVu", briefBg.transform,
-                "Di chuyển: Joystick / WASD  •  Chạy: Shift / CHẠY  •  Bắn: Space / BẮN\nĐổi súng: [Q]  •  Nạp đạn: [R]  •  Bom: [E]  •  Nhặt hộp cấp cứu để hồi HP",
-                15f, FontStyles.Normal, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Center);
-            StretchFull(subTxt.rectTransform);
+            var startPlayBtn = CreateBloodlinesButton("NutBatDauChoi", startCard.transform,
+                btn3RedDef, btn3RedHov, btn3Pressed, btn3Disable,
+                "BẮT ĐẦU CHƠI", 32f, FontStyles.Normal, ZombieWarPalette.BloodHoverRed, _titleVnFont);
+            AnchorCorner(startPlayBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 266f), new Vector2(440f, 70f));
 
-            var startPlayBtn = CreateBasicButton("NutBatDauChoi", startCard.transform, panelSprite, "BẮT ĐẦU CHƠI", 22f, FontStyles.Bold, ZombieWarPalette.TextPrimary, new Color(0.08f, 0.09f, 0.11f, 1f));
-            AnchorCorner(startPlayBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 178f), new Vector2(420f, 62f));
+            var startLv1Btn = CreateBloodlinesButton("NutChonMan1", startCard.transform,
+                levelIndex == 1 ? btn1RedDef : btn1GreyDef,
+                levelIndex == 1 ? btn1RedHov : btn1GreyHov,
+                btn1Pressed, btn1Disable,
+                "MÀN 1 • TIỀN ĐỒN", 17f, FontStyles.Bold,
+                levelIndex == 1 ? ZombieWarPalette.TextPrimary : ZombieWarPalette.TextSecondary, _hudVnFont);
+            AnchorCorner(startLv1Btn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-168f, 184f), new Vector2(320f, 56f));
 
-            Color lv1Bg = levelIndex == 1 ? new Color(0.24f, 0.27f, 0.32f, 0.96f) : ZombieWarPalette.PanelBgLight;
-            Color lv2Bg = levelIndex == 2 ? new Color(0.24f, 0.27f, 0.32f, 0.96f) : ZombieWarPalette.PanelBgLight;
+            var startLv2Btn = CreateBloodlinesButton("NutChonMan2", startCard.transform,
+                levelIndex == 2 ? btn1RedDef : btn1GreyDef,
+                levelIndex == 2 ? btn1RedHov : btn1GreyHov,
+                btn1Pressed, btn1Disable,
+                "MÀN 2 • PHÁO ĐÀI + BOSS", 17f, FontStyles.Bold,
+                levelIndex == 2 ? ZombieWarPalette.TextPrimary : ZombieWarPalette.TextSecondary, _hudVnFont);
+            AnchorCorner(startLv2Btn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(168f, 184f), new Vector2(320f, 56f));
 
-            var startLv1Btn = CreateBasicButton("NutChonMan1", startCard.transform, panelSprite, "MÀN 1 • TIỀN ĐỒN", 17f, FontStyles.Bold, lv1Bg, ZombieWarPalette.TextPrimary);
-            AnchorCorner(startLv1Btn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-164f, 102f), new Vector2(312f, 54f));
-
-            var startLv2Btn = CreateBasicButton("NutChonMan2", startCard.transform, panelSprite, "MÀN 2 • PHÁO ĐÀI + BOSS", 17f, FontStyles.Bold, lv2Bg, ZombieWarPalette.TextPrimary);
-            AnchorCorner(startLv2Btn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(164f, 102f), new Vector2(312f, 54f));
-
-            var audioMenuBtn = CreateBasicButton("NutAmThanhMenu", startCard.transform, panelSprite, "ÂM THANH: BẬT", 16f, FontStyles.Normal, ZombieWarPalette.PanelBgLight, ZombieWarPalette.TextSecondary);
-            AnchorCorner(audioMenuBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-164f, 36f), new Vector2(312f, 48f));
+            var audioMenuBtn = CreateBloodlinesButton("NutAmThanhMenu", startCard.transform,
+                btn1GreyDef, btn1GreyHov, btn1Pressed, btn1Disable,
+                "ÂM THANH: BẬT", 15.5f, FontStyles.Bold, ZombieWarPalette.TextSecondary, _hudVnFont);
+            AnchorCorner(audioMenuBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-168f, 110f), new Vector2(320f, 50f));
             var audioMenuTxt = audioMenuBtn.GetComponentInChildren<TextMeshProUGUI>();
 
-            var musicMenuBtn = CreateBasicButton("NutNhacNenMenu", startCard.transform, panelSprite, "NHẠC NỀN: BẬT", 16f, FontStyles.Normal, ZombieWarPalette.PanelBgLight, ZombieWarPalette.TextSecondary);
-            AnchorCorner(musicMenuBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(164f, 36f), new Vector2(312f, 48f));
+            var musicMenuBtn = CreateBloodlinesButton("NutNhacNenMenu", startCard.transform,
+                btn1GreyDef, btn1GreyHov, btn1Pressed, btn1Disable,
+                "NHẠC NỀN: BẬT", 15.5f, FontStyles.Bold, ZombieWarPalette.TextSecondary, _hudVnFont);
+            AnchorCorner(musicMenuBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(168f, 110f), new Vector2(320f, 50f));
             var musicMenuTxt = musicMenuBtn.GetComponentInChildren<TextMeshProUGUI>();
 
-            // ==================== MÀN HÌNH TẠM DỪNG ====================
-            var pausePanel = CreateOverlayBackdrop("PanelTamDung", safeGo.transform, 0.58f);
-            var pauseCard = CreateBasicCard("KhungTamDung", pausePanel.transform, panelSprite, new Color(0.08f, 0.09f, 0.11f, 0.94f));
-            AnchorCorner(pauseCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(520f, 380f));
+            var fpsMenuBtn = CreateBloodlinesButton("NutChinhFps", startCard.transform,
+                btn1GreyDef, btn1GreyHov, btn1Pressed, btn1Disable,
+                "FPS: 60", 16f, FontStyles.Bold, ZombieWarPalette.AccentAmber, _hudVnFont);
+            AnchorCorner(fpsMenuBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-168f, 38f), new Vector2(320f, 50f));
+            var fpsMenuTxt = fpsMenuBtn.GetComponentInChildren<TextMeshProUGUI>();
 
-            var pauseTitle = CreateTMP("TieuDeTamDung", pauseCard.transform, "TẠM DỪNG", 36f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center);
-            AnchorCorner(pauseTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(440f, 48f));
+            var quitMenuBtn = CreateBloodlinesButton("NutThoatGameMenu", startCard.transform,
+                btn1RedDef, btn1RedHov, btn1Pressed, btn1Disable,
+                "THOÁT GAME", 16f, FontStyles.Bold, ZombieWarPalette.TextPrimary, _hudVnFont);
+            AnchorCorner(quitMenuBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(168f, 38f), new Vector2(320f, 50f));
 
-            var resumeBtn = CreateBasicButton("NutTiepTuc", pauseCard.transform, panelSprite, "TIẾP TỤC", 20f, FontStyles.Bold, ZombieWarPalette.TextPrimary, new Color(0.08f, 0.09f, 0.11f, 1f));
-            AnchorCorner(resumeBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 186f), new Vector2(360f, 56f));
+            // ==================== THANH INVENTORY NHANH 2 Ô + POPUP KHO VŨ KHÍ (VÙNG XANH) ====================
+            var invHudRoot = CreateUIObject("KhungInventoryNhanh", playLayer.transform);
+            AnchorCorner(invHudRoot.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-34f, 424f), new Vector2(592f, 52f));
 
-            var pauseRestartBtn = CreateBasicButton("NutChoiLaiTamDung", pauseCard.transform, panelSprite, "CHƠI LẠI", 18f, FontStyles.Bold, ZombieWarPalette.PanelBgLight, ZombieWarPalette.TextPrimary);
-            AnchorCorner(pauseRestartBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 114f), new Vector2(360f, 52f));
+            var quickSlotBtns = new UnityEngine.UI.Button[2];
+            var quickSlotBgs = new UnityEngine.UI.Image[2];
+            var quickSlotNames = new TextMeshProUGUI[2];
+            for (int s = 0; s < 2; s++)
+            {
+                var qBtn = CreateBloodlinesButton($"SlotInventory_{s + 1}", invHudRoot.transform,
+                    btn1GreyDef, btn1GreyHov, btn1Pressed, btn1Disable,
+                    s == 0 ? "[1] M4-TACTICAL" : "[2] JACKHAMMER", 15.5f, FontStyles.Bold, ZombieWarPalette.TextPrimary, _hudVnFont);
+                var qRt = qBtn.GetComponent<RectTransform>();
+                AnchorCorner(qRt, new Vector2(s == 0 ? 0f : 1f, 0.5f), new Vector2(s == 0 ? 0f : 1f, 0.5f), Vector2.zero, new Vector2(288f, 48f));
+                quickSlotBtns[s] = qBtn;
+                quickSlotBgs[s] = qBtn.GetComponent<UnityEngine.UI.Image>();
+                quickSlotNames[s] = qBtn.GetComponentInChildren<TextMeshProUGUI>();
+                quickSlotNames[s].textWrappingMode = TextWrappingModes.NoWrap;
+            }
 
-            var pauseAudioBtn = CreateBasicButton("NutAmThanhTamDung", pauseCard.transform, panelSprite, "ÂM THANH: BẬT", 15f, FontStyles.Normal, ZombieWarPalette.PanelBgLight, ZombieWarPalette.TextSecondary);
-            AnchorCorner(pauseAudioBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-114f, 42f), new Vector2(212f, 48f));
+            // Popup Kho Vũ Khí (hiện khi đi vào vùng xanh quanh Bàn Vũ Khí — có hình ảnh thực từng khẩu súng & chú thích khối lượng vật lý)
+            var armoryPanel = CreateBasicCard("PanelKhoVuKhi", playLayer.transform, frameMenuRed, new Color(1f, 1f, 1f, 0.96f));
+            AnchorCorner(armoryPanel.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-24f, -14f), new Vector2(760f, 616f));
+
+            var armoryTitle = CreateTMP("TieuDeKhoVuKhi", armoryPanel.transform, "KHO VŨ KHÍ & INVENTORY", 36f, FontStyles.Normal, ZombieWarPalette.BloodHoverRed, TextAlignmentOptions.Center, _titleVnFont);
+            AnchorCorner(armoryTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-16f, -18f), new Vector2(620f, 46f));
+
+            var armoryCloseBtn = CreateBloodlinesButton("NutDongKhoVuKhi", armoryPanel.transform,
+                btn1RedDef, btn1RedHov, btn1Pressed, btn1Disable,
+                "X", 26f, FontStyles.Bold, ZombieWarPalette.TextPrimary, _hudBloodlinesFont);
+            AnchorCorner(armoryCloseBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-18f, -18f), new Vector2(48f, 48f));
+
+            // 2 Nút chọn Ô Súng (Ô 1 / Ô 2) ở đầu bảng Kho Vũ Khí
+            var popupSlotBtns = new UnityEngine.UI.Button[2];
+            var popupSlotTxts = new TextMeshProUGUI[2];
+            var popupSlotBgs = new UnityEngine.UI.Image[2];
+            for (int s = 0; s < 2; s++)
+            {
+                var sBtn = CreateBloodlinesButton($"NutChonOSung_{s + 1}", armoryPanel.transform,
+                    btn1GreyDef, btn1GreyHov, btn1Pressed, btn1Disable,
+                    s == 0 ? "▸ Ô SÚNG 1: M4-TACTICAL" : "Ô SÚNG 2: JACKHAMMER", 15f, FontStyles.Bold, ZombieWarPalette.TextPrimary, _hudVnFont);
+                AnchorCorner(sBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(s == 0 ? -176f : 176f, -74f), new Vector2(342f, 46f));
+                popupSlotBtns[s] = sBtn;
+                popupSlotBgs[s] = sBtn.GetComponent<UnityEngine.UI.Image>();
+                popupSlotTxts[s] = sBtn.GetComponentInChildren<TextMeshProUGUI>();
+                popupSlotTxts[s].textWrappingMode = TextWrappingModes.NoWrap;
+            }
+
+            // 5 Thẻ Vũ Khí từ kho project kèm ảnh xem trước 3D của từng khẩu súng
+            const int soTheVuKhi = 5;
+            var cardBtns = new UnityEngine.UI.Button[soTheVuKhi];
+            var cardBgs = new UnityEngine.UI.Image[soTheVuKhi];
+            var cardIcons = new UnityEngine.UI.Image[soTheVuKhi];
+            var cardNames = new TextMeshProUGUI[soTheVuKhi];
+            var cardStats = new TextMeshProUGUI[soTheVuKhi];
+            var cardBadges = new TextMeshProUGUI[soTheVuKhi];
+
+            for (int i = 0; i < soTheVuKhi; i++)
+            {
+                var cardGo = CreateBasicCard($"TheVuKhi_{i + 1}", armoryPanel.transform, frameInputGray, new Color(1f, 1f, 1f, 0.94f));
+                AnchorCorner(cardGo.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -134f - i * 84f), new Vector2(704f, 76f));
+                var cImg = cardGo.GetComponent<UnityEngine.UI.Image>();
+                cImg.raycastTarget = true;
+                var cBtn = cardGo.AddComponent<UnityEngine.UI.Button>();
+                cBtn.targetGraphic = cImg;
+                ApplyBasicButtonColors(cBtn);
+
+                // Khung chứa ảnh khẩu súng 3D bên trái thẻ
+                var thumbBg = CreatePanel("KhungAnhSung", cardGo.transform, rectSprite, new Color(0.08f, 0.08f, 0.09f, 0.85f));
+                AnchorCorner(thumbBg.GetComponent<RectTransform>(), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(12f, 0f), new Vector2(126f, 58f));
+                var thumbGo = CreateUIObject("AnhSung", thumbBg.transform);
+                var thumbRt = thumbGo.GetComponent<RectTransform>();
+                thumbRt.anchorMin = Vector2.zero;
+                thumbRt.anchorMax = Vector2.one;
+                thumbRt.offsetMin = new Vector2(6f, 4f);
+                thumbRt.offsetMax = new Vector2(-6f, -4f);
+                var thumbImg = thumbGo.AddComponent<UnityEngine.UI.Image>();
+                thumbImg.preserveAspect = true;
+                thumbImg.color = Color.white;
+                thumbImg.raycastTarget = false;
+
+                var cName = CreateTMP("TenVuKhi", cardGo.transform, "VŨ KHÍ", 18.5f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Left, _hudVnFont);
+                cName.textWrappingMode = TextWrappingModes.NoWrap;
+                AnchorCorner(cName.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(150f, -11f), new Vector2(360f, 26f));
+
+                var cStat = CreateTMP("ThongSoVuKhi", cardGo.transform, "ST: 28 • Tốc: 8.5/s • Băng: 30 • 3.4kg (-5% tốc chạy)", 13.5f, FontStyles.Normal, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Left, _hudVnFont);
+                cStat.textWrappingMode = TextWrappingModes.NoWrap;
+                AnchorCorner(cStat.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(150f, 10f), new Vector2(390f, 24f));
+
+                var cBadge = CreateTMP("TrangThaiThe", cardGo.transform, "TRANG BỊ → Ô 1", 14.5f, FontStyles.Bold, ZombieWarPalette.AccentAmber, TextAlignmentOptions.Right, _hudVnFont);
+                cBadge.textWrappingMode = TextWrappingModes.NoWrap;
+                AnchorCorner(cBadge.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-16f, 0f), new Vector2(168f, 30f));
+
+                cardBtns[i] = cBtn;
+                cardBgs[i] = cImg;
+                cardIcons[i] = thumbImg;
+                cardNames[i] = cName;
+                cardStats[i] = cStat;
+                cardBadges[i] = cBadge;
+            }
+
+            var armoryMassNote = CreateTMP("ChuThichKhoiLuong", armoryPanel.transform,
+                "Lưu ý vật lý: Mỗi súng có khối lượng riêng (kg) — cầm súng càng nặng tốc độ di chuyển sẽ chậm hơn.",
+                13.5f, FontStyles.Bold, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Center, _hudVnFont);
+            armoryMassNote.textWrappingMode = TextWrappingModes.NoWrap;
+            AnchorCorner(armoryMassNote.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(704f, 24f));
+            armoryPanel.SetActive(false);
+
+            var invView = canvasGo.AddComponent<WeaponInventoryUIView>();
+            invView.GanThamChieuPopup(armoryPanel, armoryCloseBtn, popupSlotBtns, popupSlotTxts, popupSlotBgs, cardBtns, cardBgs, cardIcons, cardNames, cardStats, cardBadges);
+            invView.GanThamChieuInventoryHud(quickSlotBtns, quickSlotBgs, quickSlotNames);
+
+            // ==================== POPUP HƯỚNG DẪN CHƠI (CHỮ TO ĐẬM, NHẤN MẠNH ĐỎ MÁU) ====================
+            var guidePanel = CreateOverlayBackdrop("PanelHuongDan", safeGo.transform, 0.68f);
+            var guideCard = CreateBasicCard("KhungHuongDanPopup", guidePanel.transform, frameMenuRed, new Color(1f, 1f, 1f, 0.96f));
+            AnchorCorner(guideCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 578f));
+
+            var guideTitle = CreateTMP("TieuDeHuongDan", guideCard.transform, "HƯỚNG DẪN CHIẾN ĐẤU", 46f, FontStyles.Normal, ZombieWarPalette.BloodHoverRed, TextAlignmentOptions.Center, _titleVnFont);
+            AnchorCorner(guideTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -26f), new Vector2(680f, 58f));
+
+            var guideSub = CreateTMP("PhuDeHuongDan", guideCard.transform, "LỆNH CHIẾN ĐẤU & CƠ CHẾ SINH TỒN", 15f, FontStyles.Bold, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Center, _hudVnFont);
+            AnchorCorner(guideSub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(640f, 24f));
+
+            // Nút dấu X đóng popup hướng dẫn (góc trên-phải, đóng xong tự động vào 30s chuẩn bị)
+            var guideCloseBtn = CreateBloodlinesButton("NutDongHuongDan", guideCard.transform,
+                btn1RedDef, btn1RedHov, btn1Pressed, btn1Disable,
+                "X", 28f, FontStyles.Bold, ZombieWarPalette.TextPrimary, _hudBloodlinesFont);
+            AnchorCorner(guideCloseBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -24f), new Vector2(56f, 56f));
+
+            var guideBodyCard = CreateBasicCard("KhungNoiDungHuongDan", guideCard.transform, frameInputGray, new Color(1f, 1f, 1f, 0.92f));
+            AnchorCorner(guideBodyCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -26f), new Vector2(816f, 384f));
+
+            var guideBodyTxt = CreateTMP("NoiDungHuongDan", guideBodyCard.transform,
+                "<color=#E61919>• CHUẨN BỊ 30s & KHO SÚNG:</color> Đi vào <color=#E61919>vùng xanh</color> quanh bàn vũ khí để chọn súng, hoặc bấm <color=#E61919>CHIẾN ĐẤU NGAY</color>.\n" +
+                "<color=#E61919>• DI CHUYỂN & KHỐI LƯỢNG:</color> Joystick / WASD • Giữ <color=#E61919>CHẠY</color> / Shift. <color=#E61919>Súng càng nặng</color> tốc độ chạy càng giảm.\n" +
+                "<color=#E61919>• BẮN & TỰ NGẮM:</color> Giữ <color=#E61919>BẮN</color> / Space • Đổi súng [1][2]/[Q] • Bật/tắt nút <color=#E61919>TỰ NGẮM</color> góc trên phải.\n" +
+                "<color=#E61919>• NÉM BOM 2 TRẠNG THÁI:</color> Bấm nhanh ném trước mặt (1.5m) • Giữ & kéo ngắm parabol, <color=#E61919>tránh vòng đỏ nổ</color>.\n" +
+                "<color=#E61919>• NGÀY & ĐÊM:</color> Đêm xuống zombie tràn vào đông kèm <color=#E61919>còi báo động 3s</color> • Nhặt Hộp Cấp Cứu hồi HP.",
+                18.5f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Left, _hudVnFont);
+            guideBodyTxt.lineSpacing = 15f;
+            var gBodyRt = guideBodyTxt.rectTransform;
+            gBodyRt.anchorMin = Vector2.zero;
+            gBodyRt.anchorMax = Vector2.one;
+            gBodyRt.offsetMin = new Vector2(28f, 20f);
+            gBodyRt.offsetMax = new Vector2(-28f, -20f);
+
+            var guideHint = CreateTMP("GoiYDongHuongDan", guideCard.transform, "NHẤN DẤU [ X ] GÓC TRÊN PHẢI ĐỂ ĐÓNG VÀ BẮT ĐẦU CHIẾN ĐẤU", 13.5f, FontStyles.Bold, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Center, _hudVnFont);
+            AnchorCorner(guideHint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 20f), new Vector2(720f, 24f));
+            guidePanel.SetActive(false);
+
+            // ==================== MÀN HÌNH TẠM DỪNG (BLOODLINES + CHỈNH FPS 30/45/60 + THOÁT GAME) ====================
+            var pausePanel = CreateOverlayBackdrop("PanelTamDung", safeGo.transform, 0.62f);
+            var pauseCard = CreateBasicCard("KhungTamDung", pausePanel.transform, frameMenuGray, new Color(1f, 1f, 1f, 0.96f));
+            AnchorCorner(pauseCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560f, 542f));
+
+            var pauseTitle = CreateTMP("TieuDeTamDung", pauseCard.transform, "TẠM DỪNG", 48f, FontStyles.Normal, ZombieWarPalette.BloodHoverRed, TextAlignmentOptions.Center, _titleVnFont);
+            AnchorCorner(pauseTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(460f, 60f));
+
+            var resumeBtn = CreateBloodlinesButton("NutTiepTuc", pauseCard.transform,
+                btn3RedDef, btn3RedHov, btn3Pressed, btn3Disable,
+                "TIẾP TỤC", 28f, FontStyles.Normal, ZombieWarPalette.BloodHoverRed, _titleVnFont);
+            AnchorCorner(resumeBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 332f), new Vector2(380f, 60f));
+
+            var pauseRestartBtn = CreateBloodlinesButton("NutChoiLaiTamDung", pauseCard.transform,
+                btn1GreyDef, btn1GreyHov, btn1Pressed, btn1Disable,
+                "CHƠI LẠI", 18f, FontStyles.Bold, ZombieWarPalette.TextPrimary, _hudVnFont);
+            AnchorCorner(pauseRestartBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 260f), new Vector2(380f, 52f));
+
+            var pauseAudioBtn = CreateBloodlinesButton("NutAmThanhTamDung", pauseCard.transform,
+                btn1GreyDef, btn1GreyHov, btn1Pressed, btn1Disable,
+                "ÂM THANH: BẬT", 15f, FontStyles.Bold, ZombieWarPalette.TextSecondary, _hudVnFont);
+            AnchorCorner(pauseAudioBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-120f, 188f), new Vector2(226f, 50f));
             var pauseAudioTxt = pauseAudioBtn.GetComponentInChildren<TextMeshProUGUI>();
 
-            var pauseMusicBtn = CreateBasicButton("NutNhacTamDung", pauseCard.transform, panelSprite, "NHẠC NỀN: BẬT", 15f, FontStyles.Normal, ZombieWarPalette.PanelBgLight, ZombieWarPalette.TextSecondary);
-            AnchorCorner(pauseMusicBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(114f, 42f), new Vector2(212f, 48f));
+            var pauseMusicBtn = CreateBloodlinesButton("NutNhacTamDung", pauseCard.transform,
+                btn1GreyDef, btn1GreyHov, btn1Pressed, btn1Disable,
+                "NHẠC NỀN: BẬT", 15f, FontStyles.Bold, ZombieWarPalette.TextSecondary, _hudVnFont);
+            AnchorCorner(pauseMusicBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(120f, 188f), new Vector2(226f, 50f));
             var pauseMusicTxt = pauseMusicBtn.GetComponentInChildren<TextMeshProUGUI>();
+
+            var pauseFpsBtn = CreateBloodlinesButton("NutChinhFpsTamDung", pauseCard.transform,
+                btn1GreyDef, btn1GreyHov, btn1Pressed, btn1Disable,
+                "FPS: 60", 16f, FontStyles.Bold, ZombieWarPalette.AccentAmber, _hudVnFont);
+            AnchorCorner(pauseFpsBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 114f), new Vector2(380f, 50f));
+            var pauseFpsTxt = pauseFpsBtn.GetComponentInChildren<TextMeshProUGUI>();
+
+            var pauseQuitBtn = CreateBloodlinesButton("NutThoatGameTamDung", pauseCard.transform,
+                btn1RedDef, btn1RedHov, btn1Pressed, btn1Disable,
+                "THOÁT GAME", 16.5f, FontStyles.Bold, ZombieWarPalette.TextPrimary, _hudVnFont);
+            AnchorCorner(pauseQuitBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 42f), new Vector2(380f, 50f));
             pausePanel.SetActive(false);
 
-            // ==================== MÀN HÌNH KẾT THÚC (THẮNG / THUA) ====================
-            var endPanel = CreateOverlayBackdrop("PanelKetThuc", safeGo.transform, 0.64f);
-            var endCard = CreateBasicCard("KhungKetThuc", endPanel.transform, panelSprite, new Color(0.08f, 0.09f, 0.11f, 0.94f));
-            AnchorCorner(endCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(680f, 340f));
+            // ==================== MÀN HÌNH KẾT THÚC (THẮNG / THUA — BLOODLINES) ====================
+            var endPanel = CreateOverlayBackdrop("PanelKetThuc", safeGo.transform, 0.68f);
+            var endCard = CreateBasicCard("KhungKetThuc", endPanel.transform, frameMenuRed, new Color(1f, 1f, 1f, 0.96f));
+            AnchorCorner(endCard.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(720f, 368f));
 
-            var endTitleTxt = CreateTMP("TieuDeKetThuc", endCard.transform, "CHIẾN THẮNG", 42f, FontStyles.Bold, ZombieWarPalette.HealthGreen, TextAlignmentOptions.Center);
-            AnchorCorner(endTitleTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -44f), new Vector2(600f, 56f));
+            var endTitleTxt = CreateTMP("TieuDeKetThuc", endCard.transform, "CHIẾN THẮNG", 52f, FontStyles.Normal, ZombieWarPalette.HealthGreen, TextAlignmentOptions.Center, _titleVnFont);
+            AnchorCorner(endTitleTxt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -44f), new Vector2(620f, 66f));
 
-            var endStatsTxt = CreateTMP("ThongKeKetThuc", endCard.transform, "SINH TỒN 03:00   |   HẠ GỤC 0   |   ĐIỂM 0", 20f, FontStyles.Normal, ZombieWarPalette.TextSecondary, TextAlignmentOptions.Center);
-            AnchorCorner(endStatsTxt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 6f), new Vector2(620f, 42f));
+            var endStatsTxt = CreateTMP("ThongKeKetThuc", endCard.transform, "SINH TỒN 03:00   |   HẠ GỤC 0   |   ĐIỂM 0", 20f, FontStyles.Bold, ZombieWarPalette.TextPrimary, TextAlignmentOptions.Center, _hudVnFont);
+            AnchorCorner(endStatsTxt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), new Vector2(640f, 44f));
 
-            var endRestartBtn = CreateBasicButton("NutChoiLaiKetThuc", endCard.transform, panelSprite, "CHƠI LẠI", 20f, FontStyles.Bold, ZombieWarPalette.PanelBgLight, ZombieWarPalette.TextPrimary);
-            AnchorCorner(endRestartBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-150f, 46f), new Vector2(270f, 58f));
+            var endRestartBtn = CreateBloodlinesButton("NutChoiLaiKetThuc", endCard.transform,
+                btn1GreyDef, btn1GreyHov, btn1Pressed, btn1Disable,
+                "CHƠI LẠI", 20f, FontStyles.Bold, ZombieWarPalette.TextPrimary, _hudVnFont);
+            AnchorCorner(endRestartBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-156f, 48f), new Vector2(280f, 60f));
 
-            var endNextBtn = CreateBasicButton("NutManKeTiep", endCard.transform, panelSprite, "MÀN TIẾP THEO", 20f, FontStyles.Bold, ZombieWarPalette.TextPrimary, new Color(0.08f, 0.09f, 0.11f, 1f));
-            AnchorCorner(endNextBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(150f, 46f), new Vector2(270f, 58f));
+            var endNextBtn = CreateBloodlinesButton("NutManKeTiep", endCard.transform,
+                btn3RedDef, btn3RedHov, btn3Pressed, btn3Disable,
+                "MÀN TIẾP THEO", 26f, FontStyles.Normal, ZombieWarPalette.BloodHoverRed, _titleVnFont);
+            AnchorCorner(endNextBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(156f, 48f), new Vector2(280f, 60f));
             endPanel.SetActive(false);
 
             soldier.GanDieuKhienUI(joyComp, holdFire, holdSprint);
@@ -1681,7 +2184,7 @@ namespace ZombieWar.EditorTools
             hudView.GanThamChieuUI(
                 hpFillImg, hpTxt, timerTxt, waveTxt, killsTxt, lvLabel, pauseBtn,
                 switchBtn, gunNameTxt, gunCodeTxt,
-                bombBtn, bombCdImg, bombCdTxt,
+                null, bombCdImg, bombCdTxt,
                 dmgImg, bannerRect, bannerTxt,
                 playLayer, startPanel, titleWrapRect,
                 startPlayBtn, startLv1Btn, startLv2Btn, audioMenuBtn, audioMenuTxt,
@@ -1689,6 +2192,11 @@ namespace ZombieWar.EditorTools
                 endPanel, endTitleTxt, endStatsTxt, endRestartBtn, endNextBtn);
             hudView.GanThamChieuNutNhac(musicMenuBtn, musicMenuTxt, pauseMusicBtn, pauseMusicTxt);
             hudView.GanThamChieuDanVaTheLuc(ammoTxt, ammoFillImg, reloadBtn, staFillImg);
+            hudView.GanThamChieuBomVaHuongDan(bombThrowBtn, bombWarnGo, bombWarnTxt, guidePanel, guideCloseBtn);
+            hudView.GanThamChieuFpsChuanBiVaInventory(fpsMenuBtn, fpsMenuTxt, pauseFpsBtn, pauseFpsTxt, prepRoot, prepTxt, readyFightBtn, invView);
+            hudView.GanIconSungHud(gIconImg);
+            hudView.GanThamChieuTuNgam(autoAimBtn, autoAimBg, autoAimTxt);
+            hudView.GanThamChieuNutThoat(quitMenuBtn, pauseQuitBtn);
 
             return hudView;
         }
@@ -1724,16 +2232,17 @@ namespace ZombieWar.EditorTools
             var go = CreateUIObject(name, parent);
             StretchFull(go.GetComponent<RectTransform>());
             var img = go.AddComponent<UnityEngine.UI.Image>();
-            img.color = new Color(0.03f, 0.04f, 0.06f, alpha);
+            img.color = new Color(0.03f, 0.02f, 0.02f, alpha);
             img.raycastTarget = true;
             return go;
         }
 
-        private static TextMeshProUGUI CreateTMP(string name, Transform parent, string text, float size, FontStyles style, Color color, TextAlignmentOptions align)
+        private static TextMeshProUGUI CreateTMP(string name, Transform parent, string text, float size, FontStyles style, Color color, TextAlignmentOptions align, TMP_FontAsset fontOverride = null)
         {
             var go = CreateUIObject(name, parent);
             var tmp = go.AddComponent<TextMeshProUGUI>();
-            if (_uiFont != null) tmp.font = _uiFont;
+            TMP_FontAsset f = fontOverride != null ? fontOverride : _uiFont;
+            if (f != null) tmp.font = f;
             tmp.text = text;
             tmp.fontSize = size;
             tmp.fontStyle = style;
@@ -1745,18 +2254,32 @@ namespace ZombieWar.EditorTools
             return tmp;
         }
 
-        private static UnityEngine.UI.Button CreateBasicButton(string name, Transform parent, Sprite sprite, string label, float fontSize, FontStyles style, Color bgColor, Color textColor)
+        private static UnityEngine.UI.Button CreateBloodlinesButton(
+            string name, Transform parent,
+            Sprite defaultSprite, Sprite hoverSprite, Sprite pressedSprite, Sprite disabledSprite,
+            string label, float fontSize, FontStyles style, Color textColor, TMP_FontAsset fontOverride = null)
         {
-            var go = CreateBasicCard(name, parent, sprite, bgColor);
+            var go = CreateBasicCard(name, parent, defaultSprite, Color.white);
             var img = go.GetComponent<UnityEngine.UI.Image>();
             img.raycastTarget = true;
             var btn = go.AddComponent<UnityEngine.UI.Button>();
             btn.targetGraphic = img;
-            ApplyBasicButtonColors(btn);
+            ApplyBloodlinesSpriteSwap(btn, hoverSprite, pressedSprite, disabledSprite);
 
-            var tmp = CreateTMP("Nhan", go.transform, label, fontSize, style, textColor, TextAlignmentOptions.Center);
+            var tmp = CreateTMP("Nhan", go.transform, label, fontSize, style, textColor, TextAlignmentOptions.Center, fontOverride);
             StretchFull(tmp.rectTransform);
             return btn;
+        }
+
+        private static void ApplyBloodlinesSpriteSwap(UnityEngine.UI.Button btn, Sprite hoverSprite, Sprite pressedSprite, Sprite disabledSprite)
+        {
+            btn.transition = Selectable.Transition.SpriteSwap;
+            var st = btn.spriteState;
+            st.highlightedSprite = hoverSprite;
+            st.pressedSprite = pressedSprite;
+            st.selectedSprite = hoverSprite;
+            st.disabledSprite = disabledSprite;
+            btn.spriteState = st;
         }
 
         private static UnityEngine.UI.Button CreateBasicIconButton(string name, Transform parent, Sprite bgSprite, Sprite iconSprite, Color bgColor, Color iconColor, float iconSize)

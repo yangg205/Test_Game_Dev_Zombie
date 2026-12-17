@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172b4fd1cc25e534d9dc8413acd30119, type: 3}
+  m_Name: Weapon_AntiMatSniper
+  m_EditorClassIdentifier: ZombieWar.Runtime::ZombieWar.Models.WeaponConfig
+  tenVuKhi: BARRETT-50
+  loaiSung: "B\u1EAEN T\u1EC8A"
+  chiSoAmThanh: 4
+  moTaNgan: "N\xF2ng d\xE0i xuy\xEAn th\u1EA5u 2 m\u1EE5c ti\xEAu, r\u1EA5t n\u1EB7ng 12.5kg (-28% t\u1ED1c ch\u1EA1y)."
+  iconVuKhi: {fileID: 21300000, guid: e0cb0183401260443b3c9689b3209599, type: 3}
+  khoiLuongKg: 12.5
+  amThanhBanRieng:
+  - {fileID: 8300000, guid: fecc3e7a0166a104cb810435f6fdf37b, type: 3}
+  - {fileID: 8300000, guid: 5802cc242c56cfa47a4b9ac4bb747662, type: 3}
+  - {fileID: 8300000, guid: 8af9b84117aab4a48ba134e04951246a, type: 3}
+  amThanhNapDanRieng: {fileID: 8300000, guid: e1d79f4a0c7873742babc5f6e9ff800e, type: 3}
+  pitchAmThanh: 0.96
+  amLuongBan: 0.9
+  damage: 125
+  tocDoBan: 1.05
+  soVienDanToa: 1
+  gocTanDan: 0.45
+  tamBan: 48
+  dungLuongBangDan: 5
+  thoiGianNapDan: 2.15
+  lucDayLui: 9.5
+  doGiatLui: 0.22
+  gocNangNong: 14
+  doRungCamera: 0.45
+  tiLeTiaLua: 1.65
+  doRongTiaDan: 0.105
+  coDanNoLan: 0
+  banKinhNoLan: 0
+  soXuyenThau: 2
+  modelPrefab: {fileID: 8684158113124525795, guid: 94ec3e9b8ccb5de43bed0e93afd107ad, type: 3}
+  tuDongScaleTheoTay: 1
+  chieuDaiMucTieuMet: 1.44

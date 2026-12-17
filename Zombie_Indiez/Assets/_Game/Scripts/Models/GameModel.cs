@@ -9,6 +9,7 @@ namespace ZombieWar.Models
     public enum TrangThaiGame
     {
         SanSang,
+        ChuanBi,
         DangChoi,
         TamDung,
         ChienThang,
@@ -29,6 +30,9 @@ namespace ZombieWar.Models
         [Tooltip("Tên hiển thị của màn chơi trên HUD & Menu")]
         public string tenManChoi = "MÀN 1: TIỀN ĐỒN BỊ ĐỘT KÍCH";
 
+        [Tooltip("Thời lượng chuẩn bị chọn súng trước khi zombie tràn vào (giây)")]
+        public float thoiGianChuanBi = 30f;
+
         [Tooltip("Thời lượng sinh tồn để chiến thắng màn chơi (giây)")]
         public float thoiGianManChoi = 180f;
 
@@ -40,6 +44,7 @@ namespace ZombieWar.Models
 
         // Trạng thái runtime
         public TrangThaiGame TrangThai { get; private set; } = TrangThaiGame.SanSang;
+        public float ThoiGianChuanBiConLai { get; private set; }
         public float ThoiGianConLai { get; private set; }
         public float ThoiGianDaChoi => Mathf.Max(0f, thoiGianManChoi - ThoiGianConLai);
         public float CuongDo01 => Mathf.Clamp01(ThoiGianDaChoi / Mathf.Max(1f, thoiGianManChoi));
@@ -57,11 +62,28 @@ namespace ZombieWar.Models
 
         public void DatLaiTrangThaiBanDau()
         {
+            ThoiGianChuanBiConLai = thoiGianChuanBi;
             ThoiGianConLai = thoiGianManChoi;
             SoKill = 0;
             Score = 0;
             _waveTruocDo = 1;
             TrangThai = TrangThaiGame.SanSang;
+        }
+
+        public void DatLaiDongHoChuanBi()
+        {
+            ThoiGianChuanBiConLai = Mathf.Max(1f, thoiGianChuanBi);
+        }
+
+        /// <summary>
+        /// Đếm ngược 30 giây chọn súng; trả về true khi hết giờ chuẩn bị để tự động bắt đầu chiến đấu.
+        /// </summary>
+        public bool CapNhatThoiGianChuanBi(float deltaTime)
+        {
+            if (TrangThai != TrangThaiGame.ChuanBi)
+                return false;
+            ThoiGianChuanBiConLai = Mathf.Max(0f, ThoiGianChuanBiConLai - deltaTime);
+            return ThoiGianChuanBiConLai <= 0f;
         }
 
         public void CauHinhManChoi(int chiSo, string tenHienThi, float thoiLuong, string sceneTiepTheo)
