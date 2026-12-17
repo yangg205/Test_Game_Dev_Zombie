@@ -12,15 +12,21 @@ using ZombieWar.Views;
 namespace ZombieWar.Tests.EditMode
 {
     /// <summary>
-    /// Bộ kiểm toán tự động (EditMode Audit Tests) đánh giá tính toàn vẹn Prefab/Physics/Scene
-    /// và các tiêu chuẩn tối ưu bắt buộc để build chạy mượt trên điện thoại iOS & Android.
+    /// BỘ KIỂM TOÁN ASSET, VẬT LÝ & CHUẨN TỐI ƯU MOBILE (EditMode Audit Tests).
+    /// Tự động phát hiện sớm lỗi cấu hình dự án trước khi build iOS/Android: thiếu Prefab, sai trọng lực,
+    /// texture chưa nén ASTC, âm thanh tốn RAM, URP nặng GPU hoặc code cấp phát rác GC trong Update().
     /// </summary>
     [TestFixture]
     public class MobileReadinessAuditTests
     {
         // ==================== PHẦN A: TOÀN VẸN ASSET, PHYSICS & PREFAB ====================
 
-        [Test]
+        /// <summary>
+        /// Vấn đề kiểm tra: Cấu hình trọng lực toàn cục (-9.81 m/s²) và ma trận va chạm giữa Player với Bom.
+        /// Rủi ro nếu lỗi: Bom ném ra đập ngay vào người chơi bật ngược lại mặt, hoặc bay lơ lửng sai vật lý thực tế.
+        /// </summary>
+        [Test, Category("05_KiemToan_Asset_VatLy")]
+        [Description("Kiểm tra ProjectSettings Physics: trọng lực Y = -9.81 m/s² và bỏ qua va chạm giữa layer Player với Bomb.")]
         public void TC11_Physics_TrongLucToanCucChuanThucTe981()
         {
             Assert.AreEqual(-9.81f, Physics.gravity.y, 0.01f, "ProjectSettings Physics Gravity Y phải là -9.81 m/s²");
@@ -28,10 +34,15 @@ namespace ZombieWar.Tests.EditMode
             int bombLayer = LayerMask.NameToLayer("Bomb");
             Assert.GreaterOrEqual(playerLayer, 0, "Thiếu Layer Player");
             Assert.GreaterOrEqual(bombLayer, 0, "Thiếu Layer Bomb");
-            Assert.IsTrue(Physics.GetIgnoreLayerCollision(playerLayer, bombLayer), "Player và Bomb phải bỏ qua va chạm nhau");
+            Assert.IsTrue(Physics.GetIgnoreLayerCollision(playerLayer, bombLayer), "Player và Bomb phải bỏ qua va chạm nhau để ném bom không bật ngược");
         }
 
-        [Test]
+        /// <summary>
+        /// Vấn đề kiểm tra: Prefab Người lính gắn đủ 2 socket xương (lưng spine_03 và tay phải hand_r).
+        /// Rủi ro nếu lỗi: Súng bị bay lơ lửng giữa không trung hoặc không chạy được animation rút súng từ sau lưng ra bàn tay.
+        /// </summary>
+        [Test, Category("05_KiemToan_Asset_VatLy")]
+        [Description("Kiểm tra Soldier_Player.prefab có đủ socket WeaponBackHolster (spine_03) & WeaponHandSocket (hand_r) để đồng bộ animation rút súng.")]
         public void TC12_SoldierPrefab_CoDuSocketXuongLungVaTayPhai()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Player/Soldier_Player.prefab");
@@ -46,30 +57,45 @@ namespace ZombieWar.Tests.EditMode
 
             Assert.IsNotNull(backHolster, "Thiếu socket WeaponBackHolster gắn trên xương lưng");
             Assert.IsNotNull(handSocket, "Thiếu socket WeaponHandSocket gắn trên xương hand_r");
-            Assert.AreEqual("spine_03", backHolster.parent.name);
-            Assert.AreEqual("hand_r", handSocket.parent.name);
+            Assert.AreEqual("spine_03", backHolster.parent.name, "Socket sau lưng phải nằm trên xương spine_03");
+            Assert.AreEqual("hand_r", handSocket.parent.name, "Socket cầm súng phải nằm trên xương hand_r");
         }
 
-        [Test]
+        /// <summary>
+        /// Vấn đề kiểm tra: Toàn bộ 5 tài sản WeaponConfig có đủ Prefab 3D, ảnh xem trước, băng đạn, khối lượng & thời gian nạp hợp lệ.
+        /// Rủi ro nếu lỗi: Chọn súng trên Bàn Vũ Khí gây NullReferenceException, súng tàng hình hoặc ô ảnh bị trắng xóa.
+        /// </summary>
+        [Test, Category("05_KiemToan_Asset_VatLy")]
+        [Description("Kiểm tra đủ 5 tài sản WeaponConfig (M4, JackHammer, Breacher-12, Vector-SMG, Barrett-50) có đủ modelPrefab, iconVuKhi, khối lượng & băng đạn.")]
         public void TC13_WeaponConfigs_DayDuPrefabVaBangDanHopLe()
         {
             string[] paths =
             {
-                "Assets/_Game/Data/Weapon_M4Tactical.asset",
-                "Assets/_Game/Data/Weapon_JackHammer.asset"
+                "Assets/_Game/Data/Weapons/Weapon_M4Tactical.asset",
+                "Assets/_Game/Data/Weapons/Weapon_JackHammer.asset",
+                "Assets/_Game/Data/Weapons/Weapon_HeavyShotgun.asset",
+                "Assets/_Game/Data/Weapons/Weapon_VectorSMG.asset",
+                "Assets/_Game/Data/Weapons/Weapon_AntiMatSniper.asset"
             };
 
             foreach (var p in paths)
             {
                 var cfg = AssetDatabase.LoadAssetAtPath<WeaponConfig>(p);
                 Assert.IsNotNull(cfg, $"Không tìm thấy {p}");
-                Assert.IsNotNull(cfg.modelPrefab, $"{cfg.name} bị thiếu modelPrefab");
+                Assert.IsNotNull(cfg.modelPrefab, $"{cfg.name} bị thiếu modelPrefab 3D");
+                Assert.IsNotNull(cfg.iconVuKhi, $"{cfg.name} bị thiếu hình ảnh xem trước iconVuKhi");
                 Assert.Greater(cfg.dungLuongBangDan, 0, $"{cfg.name} dungLuongBangDan phải > 0");
                 Assert.Greater(cfg.thoiGianNapDan, 0.2f, $"{cfg.name} thoiGianNapDan không hợp lệ");
+                Assert.GreaterOrEqual(cfg.khoiLuongKg, 1.5f, $"{cfg.name} phải có khối lượng vật lý hợp lệ (>= 1.5kg)");
             }
         }
 
-        [Test]
+        /// <summary>
+        /// Vấn đề kiểm tra: Các Prefab cốt lõi (Medkit, VFX máu/hồi máu) tồn tại và khối lượng 3 chủng Zombie phân tầng hợp lý.
+        /// Rủi ro nếu lỗi: Nhặt hộp cấp cứu / bắn zombie bị thiếu VFX, hoặc Boss Khổng Lồ bị đạn đẩy bay xa hơn cả zombie nhỏ.
+        /// </summary>
+        [Test, Category("05_KiemToan_Asset_VatLy")]
+        [Description("Kiểm tra đủ Prefab Medkit/VFX và phân tầng khối lượng vật lý hợp lý: Runner < Zombie Thường < Boss Khổng Lồ.")]
         public void TC14_CorePrefabs_MedkitVfxVaPhanTangKhoiLuongZombie()
         {
             Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Pickups/Pickup_Medkit.prefab"));
@@ -80,23 +106,33 @@ namespace ZombieWar.Tests.EditMode
             var zNormal = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Enemies/Zombie_Normal.prefab").GetComponent<ZombieController>();
             var zBoss = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Enemies/Zombie_GiantBoss.prefab").GetComponent<ZombieController>();
 
-            Assert.Less(zRunner.Model.khoiLuong, zNormal.Model.khoiLuong, "Runner phải nhẹ hơn Zombie Thường");
+            Assert.Less(zRunner.Model.khoiLuong, zNormal.Model.khoiLuong, "Zombie Runner phải nhẹ hơn Zombie Thường");
             Assert.Less(zNormal.Model.khoiLuong, zBoss.Model.khoiLuong, "Zombie Thường phải nhẹ hơn Boss Khổng Lồ");
         }
 
-        [Test]
+        /// <summary>
+        /// Vấn đề kiểm tra: Danh sách Build Settings chỉ đóng gói đúng 2 màn chơi chính, không lọt Demo Scene thừa của Asset Store.
+        /// Rủi ro nếu lỗi: Bản build IPA/APK bị phình dung lượng hàng trăm MB bởi các scene demo rác không dùng tới.
+        /// </summary>
+        [Test, Category("05_KiemToan_Asset_VatLy")]
+        [Description("Kiểm tra Build Settings chỉ chứa đúng Level1_MilitaryOutpost & Level2_HillFortress, loại bỏ hoàn toàn Demo Scene thừa.")]
         public void TC15_BuildScenes_KhongChuaDemoSceneThuaCuaAssetStore()
         {
             var enabledScenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             Assert.AreEqual(2, enabledScenes.Length, "Chỉ nên đưa đúng 2 màn chơi chính vào Build Settings");
             Assert.IsTrue(enabledScenes.Contains("Assets/_Game/Scenes/Level1_MilitaryOutpost.unity"));
             Assert.IsTrue(enabledScenes.Contains("Assets/_Game/Scenes/Level2_HillFortress.unity"));
-            Assert.IsFalse(enabledScenes.Any(s => s.Contains("Low Poly Guns")), "Không kéo Demo Scene vào bản build");
+            Assert.IsFalse(enabledScenes.Any(s => s.Contains("Low Poly Guns")), "Không kéo Demo Scene của Asset Store vào bản build");
         }
 
         // ==================== PHẦN B: KIỂM TOÁN TỐI ƯU MOBILE (iOS & ANDROID) ====================
 
-        [Test]
+        /// <summary>
+        /// Vấn đề kiểm tra: Prefab Zombie tắt skinning ngoài màn hình (AnimatorCulling + UpdateWhenOffscreen = false).
+        /// Rủi ro nếu lỗi: Khi đàn 30+ zombie spawn ngoài tầm camera vẫn ngốn CPU tính toán xương, gây tụt FPS trên iPhone/Android.
+        /// </summary>
+        [Test, Category("06_ToiUu_Mobile")]
+        [Description("Kiểm tra 3 Prefab Zombie bật Animator Culling & tắt UpdateWhenOffscreen để không tốn CPU skinning ngoài khung hình.")]
         public void TC16_MobileOptimize_ZombiePrefabs_BatAnimatorCullingVaTatUpdateWhenOffscreen()
         {
             string[] zPaths =
@@ -120,7 +156,12 @@ namespace ZombieWar.Tests.EditMode
             }
         }
 
-        [Test]
+        /// <summary>
+        /// Vấn đề kiểm tra: Toàn bộ Texture trong Assets/_Game có MaxSize <= 1024, tắt Read/Write và bật nén ASTC cho iOS & Android.
+        /// Rủi ro nếu lỗi: Texture 2K/4K không nén làm tràn VRAM trên iPhone tầm trung và phình dung lượng file IPA.
+        /// </summary>
+        [Test, Category("06_ToiUu_Mobile")]
+        [Description("Kiểm tra toàn bộ Texture game <= 1024px, tắt Read/Write (tránh nhân đôi RAM) và bật nén ASTC cho Android/iOS.")]
         public void TC17_MobileOptimize_TexturesGame_MaxSizeToiUuVaCoNenASTCChoAndroidIOS()
         {
             var guids = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/_Game" });
@@ -147,15 +188,20 @@ namespace ZombieWar.Tests.EditMode
             Assert.AreEqual(0, missingIosAstc, $"Có {missingIosAstc} texture thiếu cấu hình nén ASTC riêng cho iOS");
         }
 
-        [Test]
+        /// <summary>
+        /// Vấn đề kiểm tra: Nhạc nền dài dùng Streaming + Vorbis (không giải nén cả bài vào RAM) và SFX dùng Mono 22kHz.
+        /// Rủi ro nếu lỗi: 4 bài nhạc nền WAV Stereo chưa nén ngốn > 150 MB RAM gây crash Out-of-Memory trên iOS.
+        /// </summary>
+        [Test, Category("06_ToiUu_Mobile")]
+        [Description("Kiểm tra BGM đặt Streaming + Vorbis và SFX chiến đấu bật ForceToMono <= 22050Hz tiết kiệm RAM & dung lượng build.")]
         public void TC18_MobileOptimize_AudioBGMStreamingVorbis_VaSFXMono22kHz()
         {
             string[] bgmPaths =
             {
-                "Assets/Dynamic Music/Audio Files/Wasteland/Parts/Wasteland Menu Loop.wav",
-                "Assets/Dynamic Music/Audio Files/Tension/Parts/Tension Menu Loop.wav",
-                "Assets/Free Game Music Collection/Action Music/Free Action Track 1 (Loop).wav",
-                "Assets/LogLog Games/Epic Combat Music Pack - Free/3. Time For a Revenge - 157bpm - LOOP 33s.wav"
+                "Assets/_ExternalAssets/Audio/Dynamic Music/Audio Files/Wasteland/Parts/Wasteland Menu Loop.wav",
+                "Assets/_ExternalAssets/Audio/Dynamic Music/Audio Files/Tension/Parts/Tension Menu Loop.wav",
+                "Assets/_ExternalAssets/Audio/Free Game Music Collection/Action Music/Free Action Track 1 (Loop).wav",
+                "Assets/_ExternalAssets/Audio/LogLog Games/Epic Combat Music Pack - Free/3. Time For a Revenge - 157bpm - LOOP 33s.wav"
             };
 
             foreach (var bp in bgmPaths)
@@ -166,7 +212,6 @@ namespace ZombieWar.Tests.EditMode
                 Assert.AreEqual(AudioCompressionFormat.Vorbis, imp.defaultSampleSettings.compressionFormat, $"BGM {bp} phải nén Vorbis");
             }
 
-            // Kiểm tra các SFX chiến đấu trong Post_Apocalypse_Guns_Demo & Zombie_Voice_Audio_Pack_Free được SoundManager dùng
             string[] sfxPaths =
             {
                 "Assets/_ExternalAssets/Audio/Post_Apocalypse_Guns_Demo/PostApocalypseGunsDemo/AssaultRifles/AutoGun_1p_01.wav",
@@ -190,21 +235,31 @@ namespace ZombieWar.Tests.EditMode
             Assert.AreEqual(0, noMobileSampleRate, $"Có {noMobileSampleRate} cấu hình Android/iOS SFX chưa hạ Sample Rate <= 22050 Hz");
         }
 
-        [Test]
+        /// <summary>
+        /// Vấn đề kiểm tra: Cấu hình đồ họa URP Mobile (SRP Batcher, tắt HDR, 1 Shadow Cascade, giới hạn đèn phụ & FixedTimestep 60Hz).
+        /// Rủi ro nếu lỗi: Máy điện thoại bị nóng nhanh, tụt khung hình mạnh khi bật nhiều lửa trại & bóng đổ vào ban đêm.
+        /// </summary>
+        [Test, Category("06_ToiUu_Mobile")]
+        [Description("Kiểm tra Mobile_RPAsset URP tối ưu GPU (SRP Batcher ON, HDR OFF, 1 Cascade, shadow <= 38m, đèn phụ <= 2, FixedTimestep 60Hz).")]
         public void TC19_MobileOptimize_URPMobileAsset_ToiUuShadowVaAdditionalLights()
         {
             var mobRp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
             Assert.IsNotNull(mobRp, "Thiếu Mobile_RPAsset.asset");
             Assert.IsTrue(mobRp.useSRPBatcher, "Phải bật SRP Batcher trên Mobile URP");
-            Assert.IsFalse(mobRp.supportsHDR, "Mobile URP nên tắt HDR (RGBA8 thay vì RGBA16F) để giữ 60–90 FPS mượt và giảm băng thông GPU");
+            Assert.IsFalse(mobRp.supportsHDR, "Mobile URP nên tắt HDR (RGBA8 thay vì RGBA16F) để giữ FPS ổn định và giảm băng thông GPU");
             Assert.LessOrEqual(mobRp.shadowDistance, 38f, $"Mobile Shadow Distance ({mobRp.shadowDistance}m) quá xa cho góc nhìn top-down");
             Assert.LessOrEqual(mobRp.maxAdditionalLightsCount, 2, $"Mobile Additional Lights ({mobRp.maxAdditionalLightsCount}) nên <= 2 để giảm fragment shader cost");
             Assert.AreEqual(1, mobRp.shadowCascadeCount, "Mobile chỉ nên dùng 1 Shadow Cascade");
-            Assert.LessOrEqual(Time.fixedDeltaTime, 0.017f, $"Fixed Timestep ({Time.fixedDeltaTime:F4}s) nên là 1/60s (60Hz) để khớp mượt với 60/90 FPS");
+            Assert.LessOrEqual(Time.fixedDeltaTime, 0.017f, $"Fixed Timestep ({Time.fixedDeltaTime:F4}s) nên là 1/60s (60Hz)");
             Assert.LessOrEqual(Time.maximumDeltaTime, 0.06f, $"Maximum Allowed Timestep ({Time.maximumDeltaTime:F3}s) nên <= 0.05s để chống giật dây chuyền");
         }
 
-        [Test]
+        /// <summary>
+        /// Vấn đề kiểm tra: Cấu hình xuất bản Mobile chuẩn IL2CPP, kiến trúc ARM64 và Managed Stripping Medium/High.
+        /// Rủi ro nếu lỗi: Bị App Store / Google Play từ chối vì thiếu 64-bit ARM64 hoặc dùng Mono chậm trên thiết bị thật.
+        /// </summary>
+        [Test, Category("06_ToiUu_Mobile")]
+        [Description("Kiểm tra PlayerSettings Android & iOS chuẩn IL2CPP + ARM64 + ManagedStripping Medium/High sẵn sàng đóng gói phát hành.")]
         public void TC20_MobileOptimize_PlayerSettings_IL2CPP_ARM64_VaManagedStrippingMedium()
         {
             Assert.AreEqual(ScriptingImplementation.IL2CPP, PlayerSettings.GetScriptingBackend(NamedBuildTarget.Android));
@@ -214,12 +269,17 @@ namespace ZombieWar.Tests.EditMode
             var andStrip = PlayerSettings.GetManagedStrippingLevel(NamedBuildTarget.Android);
             var iosStrip = PlayerSettings.GetManagedStrippingLevel(NamedBuildTarget.iOS);
             Assert.IsTrue(andStrip == ManagedStrippingLevel.Medium || andStrip == ManagedStrippingLevel.High,
-                $"Android ManagedStrippingLevel đang là {andStrip}, nên đặt Medium hoặc High để giảm dung lượng build");
+                $"Android ManagedStrippingLevel đang là {andStrip}, nên đặt Medium hoặc High");
             Assert.IsTrue(iosStrip == ManagedStrippingLevel.Medium || iosStrip == ManagedStrippingLevel.High,
-                $"iOS ManagedStrippingLevel đang là {iosStrip}, nên đặt Medium hoặc High để giảm dung lượng build");
+                $"iOS ManagedStrippingLevel đang là {iosStrip}, nên đặt Medium hoặc High");
         }
 
-        [Test]
+        /// <summary>
+        /// Vấn đề kiểm tra: Quét tĩnh mã nguồn vòng lặp nóng (Update) đảm bảo không gọi hàm gây cấp phát rác GC mỗi frame.
+        /// Rủi ro nếu lỗi: Gọi FindObjectsByType hoặc OverlapSphere liên tục tạo hàng nghìn mảng tạm mỗi giây gây khựng khung hình (GC Spike).
+        /// </summary>
+        [Test, Category("06_ToiUu_Mobile")]
+        [Description("Kiểm tra tĩnh mã nguồn Hot-Path (Soldier, Spawner, Bomb): cấm FindObjectsByType & OverlapSphere cấp phát mảng mỗi frame.")]
         public void TC21_MobileOptimize_CodeHotPath_KhongGoiFindObjectsByTypeVaOverlapSphereCapPhatMoiFrame()
         {
             string soldierCode = File.ReadAllText(Path.GetFullPath("Assets/_Game/Scripts/Controllers/SoldierController.cs"));
@@ -227,13 +287,13 @@ namespace ZombieWar.Tests.EditMode
             string bombCode = File.ReadAllText(Path.GetFullPath("Assets/_Game/Scripts/Controllers/BombController.cs"));
 
             Assert.IsFalse(soldierCode.Contains("FindObjectsByType<ZombieController>()"),
-                "SoldierController đang gọi FindObjectsByType<ZombieController>() mỗi frame — cần thay bằng danh sách tĩnh ActiveZombies!");
+                "SoldierController đang gọi FindObjectsByType<ZombieController>() — cần dùng ZombieController.ActiveZombies!");
             Assert.IsFalse(spawnerCode.Contains("FindObjectsByType<ZombieController>()"),
                 "ZombieSpawnerController đang gọi FindObjectsByType<ZombieController>() — cần dùng ZombieController.ActiveZombies!");
             Assert.IsFalse(soldierCode.Contains("Physics.OverlapSphere("),
-                "SoldierController nên dùng Physics.OverlapSphereNonAlloc để tránh GC allocation");
+                "SoldierController phải dùng Physics.OverlapSphereNonAlloc để tránh GC allocation");
             Assert.IsFalse(bombCode.Contains("Physics.OverlapSphere("),
-                "BombController nên dùng Physics.OverlapSphereNonAlloc để tránh GC allocation");
+                "BombController phải dùng Physics.OverlapSphereNonAlloc để tránh GC allocation");
         }
     }
 }
