@@ -521,48 +521,21 @@ namespace ZombieWar.Controllers
         }
 
         /// <summary>
-        /// Chuyển màn chơi bất đồng bộ an toàn cho iOS/Android: dọn dẹp pool & xả RAM không dùng trước khi LoadSceneAsync
-        /// để tránh tăng đột biến RAM (OOM crash) và chống treo khung hình khi chuyển sang Màn 2.
+        /// Chuyển màn chơi 2 giai đoạn an toàn cho iOS & Android thông qua SceneTransitionService:
+        /// ngắt sạch Cinemachine / Audio streaming / VFX, xả hoàn toàn Scene cũ rồi mới nạp Scene kế tiếp.
         /// </summary>
         public void TaiSceneTheoTen(string tenScene)
         {
-            if (_dangChuyenScene || string.IsNullOrEmpty(tenScene))
+            if (_dangChuyenScene || SceneTransitionService.DangChuyenScene || string.IsNullOrEmpty(tenScene))
                 return;
 
-            SoundManager.Instance?.PhatClickUI();
-            StartCoroutine(ChuyenSceneAnToanCoroutine(tenScene));
-        }
-
-        private IEnumerator ChuyenSceneAnToanCoroutine(string tenScene)
-        {
             _dangChuyenScene = true;
             Time.timeScale = 1f;
-
             soldierController?.DatLaiDieuKhienCamUng();
             hudView?.DatLaiNutBomKhiTamDung();
-            hudView?.HienThiThongBao("ĐANG TẢI MÀN CHƠI...", ZombieWarPalette.AccentAmber);
 
-            // Ngắt bộ sinh & dọn các danh sách tĩnh trước khi xả bộ nhớ
-            if (spawnerController != null)
-                spawnerController.enabled = false;
-            ZombieController.ActiveZombies.Clear();
-            BombController.ActiveBombs.Clear();
-
-            yield return null;
-
-            // Xả tài nguyên dư thừa trước khi cấp phát Scene kế tiếp (giảm đỉnh RAM trên iPhone/Android)
-            var unloadOp = Resources.UnloadUnusedAssets();
-            while (unloadOp != null && !unloadOp.isDone)
-                yield return null;
-            System.GC.Collect();
-
-            var loadOp = SceneManager.LoadSceneAsync(tenScene, LoadSceneMode.Single);
-            if (loadOp != null)
-            {
-                while (!loadOp.isDone)
-                    yield return null;
-            }
-            _dangChuyenScene = false;
+            TMPro.TMP_FontAsset fontTai = hudView != null ? hudView.LayFontHienThiChinh() : null;
+            SceneTransitionService.ChuyenSceneAnToan(tenScene, fontTai);
         }
 
         private void ChonMan1() => TaiSceneTheoTen("Level1_MilitaryOutpost");

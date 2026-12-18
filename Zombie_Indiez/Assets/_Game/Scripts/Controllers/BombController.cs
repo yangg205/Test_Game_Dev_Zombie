@@ -111,8 +111,10 @@ namespace ZombieWar.Controllers
 
         private void TaoVongCanhBaoVungNo()
         {
-            Shader unlit = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-            if (unlit == null) unlit = Shader.Find("Sprites/Default");
+            Shader unlit = Shader.Find("Universal Render Pipeline/Particles/Unlit")
+                        ?? Shader.Find("Universal Render Pipeline/Unlit")
+                        ?? Shader.Find("Sprites/Default");
+            if (unlit == null) return;
 
             _vatLieuCanhBao = new Material(unlit);
             _vatLieuCanhBao.color = Color.white;

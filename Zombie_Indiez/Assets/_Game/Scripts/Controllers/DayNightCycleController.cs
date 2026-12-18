@@ -56,6 +56,7 @@ namespace ZombieWar.Controllers
         private readonly List<Light> _denMoiTruong = new List<Light>(16);
         private readonly List<float> _cuongDoGocDen = new List<float>(16);
         private Light _denPinNguoiChoi;
+        private Material _skyboxGoc;
         private Material _runtimeSkybox;
         private bool _daBaoDem;
         private bool _ghiDeThuCong;
@@ -114,7 +115,8 @@ namespace ZombieWar.Controllers
             // Clone skybox ở runtime để thay đổi màu trời không làm bẩn file .mat gốc
             if (RenderSettings.skybox != null)
             {
-                _runtimeSkybox = new Material(RenderSettings.skybox);
+                _skyboxGoc = RenderSettings.skybox;
+                _runtimeSkybox = new Material(_skyboxGoc);
                 RenderSettings.skybox = _runtimeSkybox;
             }
 
@@ -125,7 +127,13 @@ namespace ZombieWar.Controllers
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
-            if (_runtimeSkybox != null) Destroy(_runtimeSkybox);
+            if (_runtimeSkybox != null)
+            {
+                if (RenderSettings.skybox == _runtimeSkybox)
+                    RenderSettings.skybox = _skyboxGoc;
+                Destroy(_runtimeSkybox);
+                _runtimeSkybox = null;
+            }
         }
 
         public void DatTienDoThuCong(float t01)

@@ -57,8 +57,10 @@ namespace ZombieWar.Views
         private void DungHeThongVienNeon()
         {
             Terrain terrain = FindAnyObjectByType<Terrain>();
-            Shader unlitShader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-            if (unlitShader == null) unlitShader = Shader.Find("Sprites/Default");
+            Shader unlitShader = Shader.Find("Universal Render Pipeline/Particles/Unlit")
+                              ?? Shader.Find("Universal Render Pipeline/Unlit")
+                              ?? Shader.Find("Sprites/Default");
+            if (unlitShader == null) return;
 
             // Vật liệu Đen tuyền (Alpha Blend - vẽ nền viền đen phía sau để đỏ máu nổi bật tuyệt đối)
             _vatLieuVienDen = new Material(unlitShader);

@@ -104,6 +104,9 @@ namespace ZombieWar.Controllers
         {
             if (GameManager.Instance != null)
                 GameManager.Instance.Model.OnTrangThaiThayDoi -= XuLyTrangThaiGame;
+            _poolThuong?.Clear();
+            _poolChayNhanh?.Clear();
+            _poolBoss?.Clear();
         }
 
         private void XuLyTrangThaiGame(TrangThaiGame trangThai)

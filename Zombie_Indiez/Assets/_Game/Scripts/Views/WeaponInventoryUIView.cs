@@ -17,6 +17,7 @@ namespace ZombieWar.Views
     {
         [Header("Popup Chọn Vũ Khí khi vào vùng xanh")]
         [SerializeField] private GameObject panelKhoVuKhi;
+        [SerializeField] private CanvasGroup canvasGroupKhoVuKhi;
         [SerializeField] private UnityEngine.UI.Button nutDongKhoVuKhi;
         [SerializeField] private UnityEngine.UI.Button[] nutChonOSung;      // 2 nút: Ô 1 & Ô 2
         [SerializeField] private TextMeshProUGUI[] textOSungPopup;
@@ -43,8 +44,10 @@ namespace ZombieWar.Views
         private WeaponConfig[] _dangTrangBi;
         private int _oDangChonDeThay;
         private int _oDangCamHienTai;
+        private bool _dangMoPopup;
+        private bool _canCapNhatHienThi = true;
 
-        public bool DangMoPopup => panelKhoVuKhi != null && panelKhoVuKhi.activeSelf;
+        public bool DangMoPopup => _dangMoPopup && panelKhoVuKhi != null && panelKhoVuKhi.activeInHierarchy;
 
         public void GanThamChieuPopup(
             GameObject panel,
@@ -85,7 +88,18 @@ namespace ZombieWar.Views
         private void Awake()
         {
             if (panelKhoVuKhi != null)
-                panelKhoVuKhi.SetActive(false);
+            {
+                if (canvasGroupKhoVuKhi == null)
+                    canvasGroupKhoVuKhi = panelKhoVuKhi.GetComponent<CanvasGroup>();
+                if (canvasGroupKhoVuKhi == null)
+                    canvasGroupKhoVuKhi = panelKhoVuKhi.AddComponent<CanvasGroup>();
+
+                // Giữ panelKhoVuKhi active và ẩn bằng CanvasGroup để pre-warm toàn bộ lưới UI/TMP ngay lúc tải màn,
+                // triệt tiêu hoàn toàn giật khung hình / đứng máy khi bước vào vùng xanh trên Android & iOS.
+                if (!panelKhoVuKhi.activeSelf)
+                    panelKhoVuKhi.SetActive(true);
+                ApDungTrangThaiHienThiPopup(false);
+            }
 
             if (nutDongKhoVuKhi != null)
             {
@@ -155,6 +169,7 @@ namespace ZombieWar.Views
             _dangTrangBi = dangTrangBi;
             _oDangCamHienTai = oDangCam;
             _oDangChonDeThay = oDangCam;
+            _canCapNhatHienThi = true;
             CapNhatHienThiTatCa();
         }
 
@@ -162,19 +177,43 @@ namespace ZombieWar.Views
         {
             _oDangCamHienTai = oDangCam;
             if (dangTrangBi != null) _dangTrangBi = dangTrangBi;
+            _canCapNhatHienThi = true;
             CapNhatHienThiTatCa();
         }
 
         public void HienThiKhoVuKhi(bool hien)
         {
-            if (panelKhoVuKhi != null)
-                panelKhoVuKhi.SetActive(hien);
-            if (hien)
+            if (_dangMoPopup == hien && (!_canCapNhatHienThi || !hien))
+                return;
+
+            if (hien && _canCapNhatHienThi)
                 CapNhatHienThiTatCa();
+
+            ApDungTrangThaiHienThiPopup(hien);
+        }
+
+        private void ApDungTrangThaiHienThiPopup(bool hien)
+        {
+            _dangMoPopup = hien;
+            if (panelKhoVuKhi == null) return;
+
+            if (canvasGroupKhoVuKhi == null)
+                canvasGroupKhoVuKhi = panelKhoVuKhi.GetComponent<CanvasGroup>() ?? panelKhoVuKhi.AddComponent<CanvasGroup>();
+
+            if (!panelKhoVuKhi.activeSelf)
+                panelKhoVuKhi.SetActive(true);
+
+            canvasGroupKhoVuKhi.alpha = hien ? 1f : 0f;
+            canvasGroupKhoVuKhi.interactable = hien;
+            canvasGroupKhoVuKhi.blocksRaycasts = hien;
+            if (hien)
+                panelKhoVuKhi.transform.SetAsLastSibling();
         }
 
         private void CapNhatHienThiTatCa()
         {
+            _canCapNhatHienThi = false;
+
             // 1. Cập nhật 2 nút chọn Ô Súng trong Popup
             if (textOSungPopup != null && _dangTrangBi != null)
             {
@@ -184,7 +223,7 @@ namespace ZombieWar.Views
                     bool dangChon = (i == _oDangChonDeThay);
                     if (textOSungPopup[i] != null)
                     {
-                        textOSungPopup[i].text = dangChon ? $"▸ Ô SÚNG {i + 1}: {ten}" : $"Ô SÚNG {i + 1}: {ten}";
+                        textOSungPopup[i].text = dangChon ? $"> Ô SÚNG {i + 1}: {ten}" : $"Ô SÚNG {i + 1}: {ten}";
                         textOSungPopup[i].color = dangChon ? ZombieWarPalette.TextPrimary : ZombieWarPalette.TextSecondary;
                     }
                     if (nenOSungPopup != null && i < nenOSungPopup.Length && nenOSungPopup[i] != null)
@@ -232,7 +271,7 @@ namespace ZombieWar.Views
                         }
                         else
                         {
-                            nhanTrangThaiThe[i].text = $"TRANG BỊ → Ô {_oDangChonDeThay + 1}";
+                            nhanTrangThaiThe[i].text = $"TRANG BỊ -> Ô {_oDangChonDeThay + 1}";
                             nhanTrangThaiThe[i].color = ZombieWarPalette.AccentAmber;
                         }
                     }
