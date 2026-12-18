@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -15,7 +16,7 @@ namespace ZombieWar.Controllers
     }
 
     /// <summary>
-    /// [MVC - CONTROLLER TRUNG TÂM] GameManager thay thế GameSystems/GameLoop.
+    /// Điều phối trung tâm vòng đời trận đấu.
     /// Quản lý vòng đời trận đấu (Menu -> Hướng dẫn -> Chuẩn bị 30s chọn súng -> Chiến đấu Sáng/Tối -> Kết thúc),
     /// kết nối GameModel <-> GameHUDView <-> SoldierController <-> ZombieSpawnerController <-> DayNightCycleController <-> ArmoryZoneController.
     /// </summary>
@@ -29,11 +30,11 @@ namespace ZombieWar.Controllers
         [Tooltip("Mức khung hình mục tiêu mặc định: 60 FPS (có thể chỉnh 30 / 45 / 60 ở Menu & lúc Tạm dừng)")]
         [SerializeField] private CheDoFps mucFpsMacDinh = CheDoFps.Fps60;
 
-        [Header("Dữ liệu trận đấu (MVC - Model)")]
+        [Header("Dữ liệu trận đấu")]
         [Tooltip("Toàn bộ cấu hình màn chơi & trạng thái trận đấu")]
         [SerializeField] private GameModel gameModel = new GameModel();
 
-        [Header("Liên kết MVC trong Scene")]
+        [Header("Liên kết trong Scene")]
         [Tooltip("Giao diện HUD & Menu chính (View)")]
         [SerializeField] private GameHUDView hudView;
 
@@ -52,6 +53,7 @@ namespace ZombieWar.Controllers
         private float _deltaTimeMuot = 1f / 60f;
         private TrangThaiGame _trangThaiTruocTamDung = TrangThaiGame.DangChoi;
         private bool _dangTiepTucTuTamDung;
+        private bool _dangChuyenScene;
         private float _thoiDiemCoiBaoDongCuoi = -20f;
 
         public GameModel Model => gameModel;
@@ -111,7 +113,7 @@ namespace ZombieWar.Controllers
             if (spawnerController == null) spawnerController = FindAnyObjectByType<ZombieSpawnerController>();
             if (menuOrbitCamera == null) menuOrbitCamera = FindAnyObjectByType<MenuOrbitCamera>();
 
-            DangKySuKienMVC();
+            DangKySuKien();
             DongBoHienThiBanDau();
 
             if (gameModel.tuDongBatDau)
@@ -120,7 +122,7 @@ namespace ZombieWar.Controllers
 
         private void OnDestroy()
         {
-            HuyDangKySuKienMVC();
+            HuyDangKySuKien();
             if (Instance == this)
                 Instance = null;
             Time.timeScale = 1f;
@@ -194,7 +196,7 @@ namespace ZombieWar.Controllers
             menuOrbitCamera = menuCam;
         }
 
-        private void DangKySuKienMVC()
+        private void DangKySuKien()
         {
             // Model -> Controller -> View
             gameModel.OnTrangThaiThayDoi += XuLyTrangThaiThayDoi;
@@ -259,7 +261,7 @@ namespace ZombieWar.Controllers
             }
         }
 
-        private void HuyDangKySuKienMVC()
+        private void HuyDangKySuKien()
         {
             gameModel.OnTrangThaiThayDoi -= XuLyTrangThaiThayDoi;
             gameModel.OnWaveThayDoi -= XuLyWaveThayDoi;
@@ -487,9 +489,7 @@ namespace ZombieWar.Controllers
 
         public void ChoiLaiMan()
         {
-            SoundManager.Instance?.PhatClickUI();
-            Time.timeScale = 1f;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            TaiSceneTheoTen(SceneManager.GetActiveScene().name);
         }
 
         /// <summary>
@@ -514,20 +514,55 @@ namespace ZombieWar.Controllers
 
         public void ChuyenManKeTiep()
         {
-            SoundManager.Instance?.PhatClickUI();
-            Time.timeScale = 1f;
             if (!string.IsNullOrEmpty(gameModel.tenSceneKeTiep))
-                SceneManager.LoadScene(gameModel.tenSceneKeTiep);
+                TaiSceneTheoTen(gameModel.tenSceneKeTiep);
             else
                 ChoiLaiMan();
         }
 
+        /// <summary>
+        /// Chuyển màn chơi bất đồng bộ an toàn cho iOS/Android: dọn dẹp pool & xả RAM không dùng trước khi LoadSceneAsync
+        /// để tránh tăng đột biến RAM (OOM crash) và chống treo khung hình khi chuyển sang Màn 2.
+        /// </summary>
         public void TaiSceneTheoTen(string tenScene)
         {
+            if (_dangChuyenScene || string.IsNullOrEmpty(tenScene))
+                return;
+
             SoundManager.Instance?.PhatClickUI();
+            StartCoroutine(ChuyenSceneAnToanCoroutine(tenScene));
+        }
+
+        private IEnumerator ChuyenSceneAnToanCoroutine(string tenScene)
+        {
+            _dangChuyenScene = true;
             Time.timeScale = 1f;
-            if (!string.IsNullOrEmpty(tenScene))
-                SceneManager.LoadScene(tenScene);
+
+            soldierController?.DatLaiDieuKhienCamUng();
+            hudView?.DatLaiNutBomKhiTamDung();
+            hudView?.HienThiThongBao("ĐANG TẢI MÀN CHƠI...", ZombieWarPalette.AccentAmber);
+
+            // Ngắt bộ sinh & dọn các danh sách tĩnh trước khi xả bộ nhớ
+            if (spawnerController != null)
+                spawnerController.enabled = false;
+            ZombieController.ActiveZombies.Clear();
+            BombController.ActiveBombs.Clear();
+
+            yield return null;
+
+            // Xả tài nguyên dư thừa trước khi cấp phát Scene kế tiếp (giảm đỉnh RAM trên iPhone/Android)
+            var unloadOp = Resources.UnloadUnusedAssets();
+            while (unloadOp != null && !unloadOp.isDone)
+                yield return null;
+            System.GC.Collect();
+
+            var loadOp = SceneManager.LoadSceneAsync(tenScene, LoadSceneMode.Single);
+            if (loadOp != null)
+            {
+                while (!loadOp.isDone)
+                    yield return null;
+            }
+            _dangChuyenScene = false;
         }
 
         private void ChonMan1() => TaiSceneTheoTen("Level1_MilitaryOutpost");
