@@ -206,8 +206,11 @@ namespace ZombieWar.Views
             canvasGroupKhoVuKhi.alpha = hien ? 1f : 0f;
             canvasGroupKhoVuKhi.interactable = hien;
             canvasGroupKhoVuKhi.blocksRaycasts = hien;
-            if (hien)
+            if (hien && panelKhoVuKhi.transform.parent != null &&
+                panelKhoVuKhi.transform.GetSiblingIndex() != panelKhoVuKhi.transform.parent.childCount - 1)
+            {
                 panelKhoVuKhi.transform.SetAsLastSibling();
+            }
         }
 
         private void CapNhatHienThiTatCa()

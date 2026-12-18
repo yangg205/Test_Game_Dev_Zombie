@@ -37,7 +37,6 @@ namespace ZombieWar.Controllers
         private bool _choPhepTuDongMo = true;
         private Vector3[] _diemGocNgoai;
         private Vector3[] _diemGocTrong;
-        private Vector3[] _diemBuffer;
         private Terrain _terrain;
 
         private static readonly Color MauXanhChinh = new Color(0.14f, 0.96f, 0.48f, 0.92f);
@@ -93,7 +92,6 @@ namespace ZombieWar.Controllers
             _terrain = FindAnyObjectByType<Terrain>();
             _vongXanhNgoai = TaoVongTron("VungXanh_VongNgoai", banKinhVungXanh, 0.22f, MauXanhChinh, 0.14f, out _diemGocNgoai);
             _vongXanhTrong = TaoVongTron("VungXanh_VongTrong", banKinhVungXanh * 0.72f, 0.11f, MauXanhSang, 0.16f, out _diemGocTrong);
-            _diemBuffer = new Vector3[_diemGocNgoai.Length];
 
             // Đèn ánh xanh nhẹ chiếu sáng bàn súng giúp nhận diện tức thì trên Mobile
             var lGo = new GameObject("DenVungXanhKhoSung");
@@ -112,7 +110,7 @@ namespace ZombieWar.Controllers
             var go = new GameObject(ten);
             go.transform.SetParent(transform, false);
             var lr = go.AddComponent<LineRenderer>();
-            lr.useWorldSpace = true;
+            lr.useWorldSpace = false;
             lr.loop = true;
             lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             lr.receiveShadows = false;
@@ -130,31 +128,22 @@ namespace ZombieWar.Controllers
             for (int i = 0; i < segs; i++)
             {
                 float ang = (i / (float)segs) * Mathf.PI * 2f;
-                float x = tam.x + Mathf.Cos(ang) * r;
-                float z = tam.z + Mathf.Sin(ang) * r;
+                float lx = Mathf.Cos(ang) * r;
+                float lz = Mathf.Sin(ang) * r;
                 float y = _terrain != null
-                    ? Mathf.Max(tam.y, _terrain.SampleHeight(new Vector3(x, 0f, z)) + _terrain.transform.position.y)
+                    ? Mathf.Max(tam.y, _terrain.SampleHeight(new Vector3(tam.x + lx, 0f, tam.z + lz)) + _terrain.transform.position.y)
                     : tam.y;
-                Vector3 pt = new Vector3(x, y + yOff, z);
+                Vector3 pt = new Vector3(lx, (y - tam.y) + yOff, lz);
                 diemGoc[i] = pt;
                 lr.SetPosition(i, pt);
             }
             return lr;
         }
 
-        private void CapNhatCoDanVongXanh(LineRenderer lr, Vector3[] diemGoc, float heSoCoDan)
+        private static void CapNhatCoDanVongXanh(LineRenderer lr, float heSoCoDan)
         {
-            if (lr == null || diemGoc == null || _diemBuffer == null) return;
-            Vector3 tam = transform.position;
-            for (int i = 0; i < diemGoc.Length; i++)
-            {
-                Vector3 g = diemGoc[i];
-                _diemBuffer[i] = new Vector3(
-                    tam.x + (g.x - tam.x) * heSoCoDan,
-                    g.y,
-                    tam.z + (g.z - tam.z) * heSoCoDan);
-            }
-            lr.SetPositions(_diemBuffer);
+            if (lr == null) return;
+            lr.transform.localScale = new Vector3(heSoCoDan, 1f, heSoCoDan);
         }
 
         private void DungMoHinhSungTrenBan()
@@ -236,7 +225,7 @@ namespace ZombieWar.Controllers
                 _vongXanhNgoai.enabled = dangChuanBi;
                 if (dangChuanBi)
                 {
-                    CapNhatCoDanVongXanh(_vongXanhNgoai, _diemGocNgoai, scaleNgoai);
+                    CapNhatCoDanVongXanh(_vongXanhNgoai, scaleNgoai);
                     Color c = MauXanhChinh;
                     c.a = 0.92f * pulse;
                     _vongXanhNgoai.startColor = c;
@@ -248,7 +237,7 @@ namespace ZombieWar.Controllers
                 _vongXanhTrong.enabled = dangChuanBi;
                 if (dangChuanBi)
                 {
-                    CapNhatCoDanVongXanh(_vongXanhTrong, _diemGocTrong, scaleTrong);
+                    CapNhatCoDanVongXanh(_vongXanhTrong, scaleTrong);
                     Color c = MauXanhSang;
                     c.a = 0.78f * (0.78f + 0.22f * waveTrong);
                     _vongXanhTrong.startColor = c;
