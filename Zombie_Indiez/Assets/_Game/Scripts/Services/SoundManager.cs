@@ -115,11 +115,6 @@ namespace ZombieWar.Services
 
         private void Awake()
         {
-            if (Instance != null && Instance != this)
-            {
-                Destroy(gameObject);
-                return;
-            }
             Instance = this;
 
             _nguonSfx = TaoNguon2D(false);
@@ -172,8 +167,42 @@ namespace ZombieWar.Services
             CapNhatAmLuongNhacThucTe();
         }
 
+        public void DungTatCaAmThanhTruocKhiChuyenScene()
+        {
+            DungVaGiaiPhongNguon(_nguonSfx);
+            DungVaGiaiPhongNguon(_nguonCoiBaoDong);
+            DungVaGiaiPhongNguon(_nguonNen);
+            DungVaGiaiPhongNguon(_nguonNhacChinh);
+            DungVaGiaiPhongNguon(_nguonNhacPhu);
+        }
+
+        private static void DungVaGiaiPhongNguon(AudioSource src)
+        {
+            if (src == null) return;
+            src.Stop();
+            src.clip = null;
+        }
+
+        private static void HuyClipTongHop(ref AudioClip clip)
+        {
+            if (clip != null)
+            {
+                Destroy(clip);
+                clip = null;
+            }
+        }
+
         private void OnDestroy()
         {
+            DungTatCaAmThanhTruocKhiChuyenScene();
+            HuyClipTongHop(ref _clipClickUi);
+            HuyClipTongHop(ref _clipPlayerBiDanh);
+            HuyClipTongHop(ref _clipHoiMau);
+            HuyClipTongHop(ref _clipChienThangWave);
+            HuyClipTongHop(ref _clipNhacThangFallback);
+            HuyClipTongHop(ref _clipNhacThuaFallback);
+            HuyClipTongHop(ref _clipNenChienTruong);
+
             if (Instance == this)
                 Instance = null;
         }

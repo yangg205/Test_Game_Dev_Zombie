@@ -31,22 +31,35 @@ namespace ZombieWar.Services
         private ObjectPool<ParticleSystem> _poolNoBom;
         private ObjectPool<ParticleSystem> _poolHoiMau;
         private ObjectPool<LineRenderer> _poolTiaDan;
+        private Material _vatLieuTiaDanRuntime;
 
         public int TongSoHatTrongPool { get; private set; }
 
         private void Awake()
         {
-            if (Instance != null && Instance != this)
-            {
-                Destroy(gameObject);
-                return;
-            }
             Instance = this;
             KhoiTaoCacPool();
         }
 
+        public void DonDepTruocKhiChuyenScene()
+        {
+            StopAllCoroutines();
+            _poolTiaLua?.Clear();
+            _poolVaCham?.Clear();
+            _poolMau?.Clear();
+            _poolNoBom?.Clear();
+            _poolHoiMau?.Clear();
+            _poolTiaDan?.Clear();
+        }
+
         private void OnDestroy()
         {
+            DonDepTruocKhiChuyenScene();
+            if (_vatLieuTiaDanRuntime != null)
+            {
+                Destroy(_vatLieuTiaDanRuntime);
+                _vatLieuTiaDanRuntime = null;
+            }
             if (Instance == this)
                 Instance = null;
         }
@@ -86,7 +99,21 @@ namespace ZombieWar.Services
                     lr.endWidth = 0.015f;
                     lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     lr.receiveShadows = false;
-                    lr.sharedMaterial = vatLieuTiaDan != null ? vatLieuTiaDan : new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                    if (vatLieuTiaDan != null)
+                    {
+                        lr.sharedMaterial = vatLieuTiaDan;
+                    }
+                    else
+                    {
+                        if (_vatLieuTiaDanRuntime == null)
+                        {
+                            Shader sh = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
+                            if (sh != null)
+                                _vatLieuTiaDanRuntime = new Material(sh);
+                        }
+                        if (_vatLieuTiaDanRuntime != null)
+                            lr.sharedMaterial = _vatLieuTiaDanRuntime;
+                    }
                     lr.startColor = ZombieWarPalette.TracerGoldHDR;
                     lr.endColor = new Color(1f, 0.55f, 0.1f, 0f);
                     go.SetActive(false);

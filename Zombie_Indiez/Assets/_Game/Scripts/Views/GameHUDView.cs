@@ -121,6 +121,14 @@ namespace ZombieWar.Views
 
         public WeaponInventoryUIView InventoryView => inventoryView;
 
+        public TMP_FontAsset LayFontHienThiChinh()
+        {
+            if (textTenManChoi != null && textTenManChoi.font != null) return textTenManChoi.font;
+            if (textWave != null && textWave.font != null) return textWave.font;
+            if (textKillVaDiem != null && textKillVaDiem.font != null) return textKillVaDiem.font;
+            return null;
+        }
+
         public void GanThamChieuUI(
             UnityEngine.UI.Image hpFill, TextMeshProUGUI hpTxt, TextMeshProUGUI dongHoTxt, TextMeshProUGUI waveTxt,
             TextMeshProUGUI killTxt, TextMeshProUGUI tenManTxt, UnityEngine.UI.Button tamDungBtn,

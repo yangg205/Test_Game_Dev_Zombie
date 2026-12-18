@@ -72,19 +72,23 @@ namespace ZombieWar.Controllers
 
         private void DungVungXanhPhatSang()
         {
-            Shader unlit = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-            if (unlit == null) unlit = Shader.Find("Sprites/Default");
-            _vatLieuXanh = new Material(unlit);
-            _vatLieuXanh.color = MauXanhChinh;
-            if (_vatLieuXanh.HasProperty("_BaseColor")) _vatLieuXanh.SetColor("_BaseColor", MauXanhChinh);
-            if (_vatLieuXanh.HasProperty("_Surface")) _vatLieuXanh.SetFloat("_Surface", 1f);
-            if (_vatLieuXanh.HasProperty("_Blend")) _vatLieuXanh.SetFloat("_Blend", 2f);
-            if (_vatLieuXanh.HasProperty("_SrcBlend")) _vatLieuXanh.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            if (_vatLieuXanh.HasProperty("_DstBlend")) _vatLieuXanh.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
-            if (_vatLieuXanh.HasProperty("_ZWrite")) _vatLieuXanh.SetFloat("_ZWrite", 0f);
-            _vatLieuXanh.renderQueue = 3004;
-            _vatLieuXanh.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            _vatLieuXanh.EnableKeyword("_BLENDMODE_ADD");
+            Shader unlit = Shader.Find("Universal Render Pipeline/Particles/Unlit")
+                        ?? Shader.Find("Universal Render Pipeline/Unlit")
+                        ?? Shader.Find("Sprites/Default");
+            if (unlit != null)
+            {
+                _vatLieuXanh = new Material(unlit);
+                _vatLieuXanh.color = MauXanhChinh;
+                if (_vatLieuXanh.HasProperty("_BaseColor")) _vatLieuXanh.SetColor("_BaseColor", MauXanhChinh);
+                if (_vatLieuXanh.HasProperty("_Surface")) _vatLieuXanh.SetFloat("_Surface", 1f);
+                if (_vatLieuXanh.HasProperty("_Blend")) _vatLieuXanh.SetFloat("_Blend", 2f);
+                if (_vatLieuXanh.HasProperty("_SrcBlend")) _vatLieuXanh.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                if (_vatLieuXanh.HasProperty("_DstBlend")) _vatLieuXanh.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+                if (_vatLieuXanh.HasProperty("_ZWrite")) _vatLieuXanh.SetFloat("_ZWrite", 0f);
+                _vatLieuXanh.renderQueue = 3004;
+                _vatLieuXanh.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                _vatLieuXanh.EnableKeyword("_BLENDMODE_ADD");
+            }
 
             _terrain = FindAnyObjectByType<Terrain>();
             _vongXanhNgoai = TaoVongTron("VungXanh_VongNgoai", banKinhVungXanh, 0.22f, MauXanhChinh, 0.14f, out _diemGocNgoai);

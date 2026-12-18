@@ -2009,7 +2009,7 @@ namespace ZombieWar.EditorTools
             {
                 var sBtn = CreateBloodlinesButton($"NutChonOSung_{s + 1}", armoryPanel.transform,
                     btn1GreyDef, btn1GreyHov, btn1Pressed, btn1Disable,
-                    s == 0 ? "▸ Ô SÚNG 1: M4-TACTICAL" : "Ô SÚNG 2: JACKHAMMER", 15f, FontStyles.Bold, ZombieWarPalette.TextPrimary, _hudVnFont);
+                    s == 0 ? "> Ô SÚNG 1: M4-TACTICAL" : "Ô SÚNG 2: JACKHAMMER", 15f, FontStyles.Bold, ZombieWarPalette.TextPrimary, _hudVnFont);
                 AnchorCorner(sBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(s == 0 ? -176f : 176f, -74f), new Vector2(342f, 46f));
                 popupSlotBtns[s] = sBtn;
                 popupSlotBgs[s] = sBtn.GetComponent<UnityEngine.UI.Image>();
@@ -2058,7 +2058,7 @@ namespace ZombieWar.EditorTools
                 cStat.textWrappingMode = TextWrappingModes.NoWrap;
                 AnchorCorner(cStat.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(150f, 10f), new Vector2(390f, 24f));
 
-                var cBadge = CreateTMP("TrangThaiThe", cardGo.transform, "TRANG BỊ → Ô 1", 14.5f, FontStyles.Bold, ZombieWarPalette.AccentAmber, TextAlignmentOptions.Right, _hudVnFont);
+                var cBadge = CreateTMP("TrangThaiThe", cardGo.transform, "TRANG BỊ -> Ô 1", 14.5f, FontStyles.Bold, ZombieWarPalette.AccentAmber, TextAlignmentOptions.Right, _hudVnFont);
                 cBadge.textWrappingMode = TextWrappingModes.NoWrap;
                 AnchorCorner(cBadge.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-16f, 0f), new Vector2(168f, 30f));
 

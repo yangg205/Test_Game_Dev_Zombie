@@ -52,8 +52,10 @@ namespace ZombieWar.Views
 
         private void KhoiTaoHinhAnh()
         {
-            Shader unlit = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-            if (unlit == null) unlit = Shader.Find("Sprites/Default");
+            Shader unlit = Shader.Find("Universal Render Pipeline/Particles/Unlit")
+                        ?? Shader.Find("Universal Render Pipeline/Unlit")
+                        ?? Shader.Find("Sprites/Default");
+            if (unlit == null) return;
 
             _vatLieuLine = new Material(unlit);
             CauHinhAdditive(_vatLieuLine, Color.white);
