@@ -57,7 +57,7 @@ namespace ZombieWar.EditorTools
             CreatePlayerPrefab();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[ZombieWarAssetBuilder] Đã dựng xong toàn bộ Asset, Physics, Font tiếng Việt & Prefab MVC.");
+            Debug.Log("[ZombieWarAssetBuilder] Đã dựng xong toàn bộ Asset, Physics, Font tiếng Việt & Prefab.");
         }
 
         private static void EnsureFolders()

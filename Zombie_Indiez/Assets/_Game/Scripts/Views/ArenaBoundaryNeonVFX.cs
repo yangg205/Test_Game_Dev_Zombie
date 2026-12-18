@@ -4,7 +4,7 @@ using ZombieWar.Controllers;
 namespace ZombieWar.Views
 {
     /// <summary>
-    /// [VIEW - VFX BIÊN GIỚI] Viền năng lượng Đen - Đỏ (Bloodlines Obsidian & Crimson) ôm sát địa hình 4 cạnh chiến trường,
+    /// Viền năng lượng Đen - Đỏ (Bloodlines Obsidian & Crimson) ôm sát địa hình 4 cạnh chiến trường,
     /// gồm khung viền đen nền tương phản cao kết hợp 3 tầng tia đỏ rực phát sáng, trụ đen-đỏ ở 4 góc/trung điểm và tàn lửa đỏ đen bay lên.
     /// Thiết kế siêu nhẹ (0 GC mỗi frame) chạy mượt 60–90 FPS trên iOS & Android.
     /// </summary>

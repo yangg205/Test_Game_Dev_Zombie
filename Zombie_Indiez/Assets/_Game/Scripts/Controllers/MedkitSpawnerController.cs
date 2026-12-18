@@ -5,7 +5,7 @@ using ZombieWar.Models;
 namespace ZombieWar.Controllers
 {
     /// <summary>
-    /// [MVC - CONTROLLER] Quản lý sinh hộp cấp cứu định kỳ trên bản đồ và rơi hộp cấp cứu từ zombie bị hạ gục.
+    /// Quản lý sinh hộp cấp cứu định kỳ trên bản đồ và rơi hộp cấp cứu từ zombie bị hạ gục.
     /// </summary>
     public class MedkitSpawnerController : MonoBehaviour
     {

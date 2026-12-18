@@ -5,7 +5,7 @@ using UnityEngine.Pool;
 namespace ZombieWar.Services
 {
     /// <summary>
-    /// [SERVICE] Quản lý hiệu ứng hạt (VFX) & tia đạn theo cơ chế Object Pool giúp giảm rác bộ nhớ trên Mobile.
+    /// Quản lý hiệu ứng hạt (VFX) & tia đạn theo cơ chế Object Pool giúp giảm rác bộ nhớ trên Mobile.
     /// </summary>
     public class PooledVFXManager : MonoBehaviour
     {

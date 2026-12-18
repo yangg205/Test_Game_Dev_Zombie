@@ -5,7 +5,7 @@ using ZombieWar.Models;
 namespace ZombieWar.Views
 {
     /// <summary>
-    /// [MVC - VIEW] Chịu trách nhiệm toàn bộ phần hiển thị của Người Lính:
+    /// Chịu trách nhiệm toàn bộ phần hiển thị của Người Lính:
     /// Animator (Blend Tree Đứng yên -> Đi bộ -> Chạy -> Chạy bắn + Layer 1 chiến đấu),
     /// đeo súng sau lưng (spine_03), rút/cất súng mượt vòng qua vai vào bàn tay phải (hand_r),
     /// giật súng vật lý, nháy đỏ/xanh & rung camera.

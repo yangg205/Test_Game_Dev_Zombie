@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace ZombieWar.Views
 {
     /// <summary>
-    /// [MVC - VIEW/INPUT] Nút bấm giữ liên tục đa chạm (dùng cho nút BẮN và nút CHẠY song song với VirtualJoystick).
+    /// Nút bấm giữ liên tục đa chạm (dùng cho nút BẮN và nút CHẠY song song với VirtualJoystick).
     /// Có phản hồi nhấn mượt (thu nhẹ & đổi màu nền/viền khi giữ).
     /// </summary>
     public class HoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler

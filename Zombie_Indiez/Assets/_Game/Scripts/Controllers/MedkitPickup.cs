@@ -5,7 +5,7 @@ using ZombieWar.Services;
 namespace ZombieWar.Controllers
 {
     /// <summary>
-    /// [MVC - CONTROLLER VẬT PHẨM] Hộp cấp cứu 3D nằm trên chiến trường: xoay nhẹ, nhấp nhô dễ nhận diện,
+    /// Hộp cấp cứu 3D nằm trên chiến trường: xoay nhẹ, nhấp nhô dễ nhận diện,
     /// tự động hồi HP cho người lính khi chạm vào (chỉ nhặt khi HP chưa đầy).
     /// </summary>
     [RequireComponent(typeof(SphereCollider))]

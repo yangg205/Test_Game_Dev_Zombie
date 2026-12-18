@@ -4,7 +4,7 @@ Game hành động bắn súng sinh tồn góc nhìn từ trên xuống (**Top-D
 
 - **Render Pipeline:** Universal Render Pipeline (URP Mobile)
 - **Input:** Unity New Input System (Touch Joystick/Buttons cho Mobile + WASD/Phím tắt cho PC)
-- **Kiến trúc mã nguồn:** MVC phân tách thư mục (`Models / Views / Controllers / Services`), luồng dữ liệu trung tâm qua `Controller` (kiểu MVP)
+- **Tổ chức mã nguồn:** Phân tách theo vai trò (`Models / Views / Controllers / Services`)
 - **Màn chơi chính:**
   - `Level1_MilitaryOutpost.unity` — Tiền Đồn Quân Sự
   - `Level2_HillFortress.unity` — Pháo Đài Đồi Cổ (địa hình dốc + Giant Boss)
@@ -34,7 +34,7 @@ Test_Game_Dev_Zombie/
     │   │   ├── Materials/                # Materials, Textures & TerrainLayers URP
     │   │   ├── Prefabs/                  # Enemies, Pickups, Player, VFX, Weapons
     │   │   ├── Scenes/                   # 2 màn chơi chính (Level1 & Level2)
-    │   │   ├── Scripts/                  # Mã nguồn gameplay theo kiến trúc MVC
+    │   │   ├── Scripts/                  # Mã nguồn gameplay (Models / Views / Controllers / Services)
     │   │   │   ├── Controllers/          # Điều khiển nhân vật, trận đấu, zombie, ngày/đêm, kho súng
     │   │   │   ├── Models/               # Dữ liệu & logic thuần (không phụ thuộc UI/Scene)
     │   │   │   ├── Services/             # Hệ thống dùng chung (Âm thanh, VFX Pool, Bảng màu, Vật liệu)
@@ -86,7 +86,7 @@ User (PC Keyboard)  ──▶ Controller ─────────────
 ### `Scripts/Controllers/` — Điều phối gameplay & Input
 | File | Vai trò |
 | :--- | :--- |
-| `GameManager.cs` | Controller trung tâm kết nối MVC, quản lý vòng đời màn chơi, Pause (`TamDung()` / `TiepTuc()`, phím `Esc`/`P`, `OnApplicationPause`), chỉnh `30/45/60 FPS`, cảnh báo còi 3s và thoát game. |
+| `GameManager.cs` | Điều phối trung tâm vòng đời màn chơi, Pause (`TamDung()` / `TiepTuc()`, phím `Esc`/`P`, `OnApplicationPause`), chỉnh `30/45/60 FPS`, cảnh báo còi 3s, chuyển cảnh bất đồng bộ xả RAM và thoát game. |
 | `SoldierController.cs` | Di chuyển `CharacterController`, áp dụng lực hãm khối lượng súng, **Tự Ngắm 360°** (có nút bật/tắt), bắn raycast chặn đạn tại layer `Obstacle`, ném bom 2 trạng thái parabol & cảnh báo vùng nổ. |
 | `ZombieController.cs` | AI truy đuổi trên NavMesh, tấn công người chơi, hiệu ứng đẩy lùi theo khối lượng và danh sách tĩnh `ActiveZombies` (0 GC). |
 | `ZombieSpawnerController.cs` | Sinh đàn zombie theo đợt, tăng tốc độ & giới hạn sinh vào ban đêm và sinh Giant Boss. |

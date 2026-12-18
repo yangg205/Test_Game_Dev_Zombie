@@ -6,7 +6,7 @@ using ZombieWar.Services;
 namespace ZombieWar.Controllers
 {
     /// <summary>
-    /// [MVC - CONTROLLER BOM] Quả lựu đạn vật lý thật (bay parabol, nảy/lăn có trọng lượng, kíp nháy đỏ)
+    /// Quả lựu đạn vật lý thật (bay parabol, nảy/lăn có trọng lượng, kíp nháy đỏ)
     /// và kích hoạt vụ nổ diện rộng hất văng zombie bằng AddExplosionForce.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]

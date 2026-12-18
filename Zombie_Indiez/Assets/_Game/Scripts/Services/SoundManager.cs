@@ -15,7 +15,7 @@ namespace ZombieWar.Services
     }
 
     /// <summary>
-    /// [SERVICE] Trung tâm quản lý âm thanh: Nhạc nền thích ứng (crossfade 2 kênh Menu / Chiến đấu / Boss / Kết thúc),
+    /// Trung tâm quản lý âm thanh: Nhạc nền thích ứng (crossfade 2 kênh Menu / Chiến đấu / Boss / Kết thúc),
     /// tiếng súng, tiếng bom, tiếng zombie và âm nền gió chiến trường.
     /// Hỗ trợ bật/tắt âm thanh tổng và bật/tắt nhạc nền độc lập, tự động hạ âm lượng nhạc khi Tạm dừng.
     /// </summary>

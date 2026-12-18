@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ZombieWar.Views
 {
     /// <summary>
-    /// [VIEW - MÔI TRƯỜNG] Tạo chuyển động nhấp nháy lửa trại / thùng dầu cháy,
+    /// Tạo chuyển động nhấp nháy lửa trại / thùng dầu cháy,
     /// giúp chiến trường hoàng hôn có chiều sâu ánh sáng sống động (không cấp phát bộ nhớ mỗi frame).
     /// </summary>
     public class FlickeringFlameLight : MonoBehaviour
@@ -52,7 +52,7 @@ namespace ZombieWar.Views
     }
 
     /// <summary>
-    /// [VIEW - MÔI TRƯỜNG] Đèn pha / đèn cảnh báo xoay chậm trên tháp canh hoặc trạm chỉ huy.
+    /// Đèn pha / đèn cảnh báo xoay chậm trên tháp canh hoặc trạm chỉ huy.
     /// </summary>
     public class RotatingBeaconLight : MonoBehaviour
     {

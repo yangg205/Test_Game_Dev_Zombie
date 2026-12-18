@@ -8,7 +8,7 @@ using ZombieWar.Services;
 namespace ZombieWar.Views
 {
     /// <summary>
-    /// [MVC - VIEW INVENTORY & KHO VŨ KHÍ]
+    /// Quản lý giao diện Kho Vũ Khí (Inventory) & 2 ô trang bị nhanh.
     /// 1) Bảng Chọn Vũ Khí (PanelKhoVuKhi): tự hiện khi người chơi đi vào vùng xanh quanh Bàn Vũ Khí,
     ///    cho chọn Ô Súng 1 hoặc Ô Súng 2 và trang bị bất kỳ khẩu súng nào trong kho (5 loại súng).
     /// 2) Thanh Inventory Nhanh (KhungInventoryNhanh): luôn hiển thị 2 ô súng đang mang trên HUD để đổi nhanh bằng 1 chạm.

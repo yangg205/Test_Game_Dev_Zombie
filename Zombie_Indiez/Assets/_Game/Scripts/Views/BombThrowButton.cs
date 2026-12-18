@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace ZombieWar.Views
 {
     /// <summary>
-    /// [MVC - VIEW/INPUT] Nút ném Bom 2 trạng thái trên Mobile:
+    /// Nút ném Bom 2 trạng thái trên Mobile:
     /// - Trạng thái 1 (Bấm nhanh / Tap): Ném ngay tới vị trí mặc định cách nhân vật 1.5m.
     /// - Trạng thái 2 (Giữ & Kéo / Drag): Hiện đường quỹ đạo parabol (Raycast + Particle) theo hướng kéo 360°, thả tay để ném đúng điểm ngắm.
     /// </summary>
