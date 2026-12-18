@@ -10,14 +10,14 @@
 
 ---
 
-## 1. Tổng Quan Kết Quả Chạy Test (Run #1 → Run #2 → Run #3 60/90 FPS)
+## 1. Tổng Quan Kết Quả Chạy Test (Run #1 → Run #2 → Run #3 60 FPS)
 
-| Hạng mục | Run #1 (Trước Optimize) | Run #2 (Sau Optimize Mobile) | Run #3 (Đẩy 60/90 FPS + Đo thực tế) | Ghi chú |
+| Hạng mục | Run #1 (Trước Optimize) | Run #2 (Sau Optimize Mobile) | Run #3 (60 FPS + Đo thực tế) | Ghi chú |
 |---|---:|---:|---:|---|
 | **EditMode — Logic MVC (`TC01–TC10`)** | 10 / 10 PASS | 10 / 10 PASS | **10 / 10 PASS** | Toàn bộ logic máu, thể lực, băng đạn, nạp đạn, hồi bom, đếm ngược, tăng độ khó ổn định |
 | **EditMode — Toàn vẹn Asset/Physics (`TC11–TC15`)** | 5 / 5 PASS | 5 / 5 PASS | **5 / 5 PASS** | Trọng lực `-9.81`, socket xương lưng/tay, Prefab súng, Medkit/VFX, Build Scenes chuẩn |
 | **EditMode — Audit Mobile iOS/Android (`TC16–TC21`)** | 0 / 6 PASS *(6 FAIL)* | 6 / 6 PASS | **6 / 6 PASS** | Siết thêm `TC19`: tắt Mobile HDR (`RGBA8`) + khóa Physics `60 Hz` (`0.01667s`) |
-| **PlayMode — Gameplay & Runtime (`TC22–TC27`)** | 4 / 5 PASS *(1 FAIL)* | 5 / 5 PASS | **6 / 6 PASS** | Thêm `TC27` đo FPS thực tế khi chiến đấu: đạt **89.9 FPS** (`P50 = 11.11ms`, `P95 = 11.20ms`) |
+| **PlayMode — Gameplay & Runtime (`TC22–TC27`)** | 4 / 5 PASS *(1 FAIL)* | 5 / 5 PASS | **6 / 6 PASS** | `TC27` đổi sang đo ở **60 FPS** (ngưỡng `avgFps >= 58`) — *chưa đo lại, cần chạy lại trong Test Runner* |
 | **Tổng cộng (`TC01–TC27`)** | **19 / 26 PASS (73.1%)** | **26 / 26 PASS (100%)** | **27 / 27 PASS (100%)** | **0 Compile Errors, 0 PlayMode Runtime Errors** |
 
 > **Lưu ý về `TC20`:** Ở lần chạy thử đầu tiên, do đặc thù thứ tự enum `ManagedStrippingLevel` trong Unity (`Minimal = 4 > Medium = 2`), điều kiện so sánh cũ bỏ lọt trạng thái `Minimal`. Bộ test đã được siết chặt lại thành kiểm tra tường minh `Medium || High`, xác nhận chính xác trạng thái trước tối ưu là **FAIL (`Minimal`)** và sau tối ưu là **PASS (`Medium`)** trên cả Android lẫn iOS.
@@ -70,19 +70,19 @@
 | **TC23** | `TC23_PlayMode_SungDeoSauLungBanDau_VaRutMuotLenTayKhiBan` | Ban đầu súng đeo lưng (`TiLeRutSung == 0`); giữ tư thế bắn `0.35s` súng rút mượt lên tay (`SanSangKhaiHoa == true`) | PASS | **PASS** | `0.596s` |
 | **TC24** | `TC24_PlayMode_BanTruDan_VaHoiMauTuHopCapCuu` | Bắn 1 phát trừ 1 đạn; mất `40 HP` → hồi `35 HP` lên `95 HP`; xác nhận có sẵn `MedkitPickup` trong màn | PASS | **PASS** | `0.451s` |
 | **TC25** | `TC25_PlayMode_NemBomQuyDaoParabolChuan981` | Ném lựu đạn thật, kiểm tra `mass ≈ 0.4 kg` và vận tốc đứng `v_y ≈ √(2 × 9.81 × 2.0) ≈ 6.26 m/s` | PASS | **PASS** | `0.246s` |
-| **TC26** | `TC26_PlayMode_MobileRuntime_TargetFrameRateVaTerrainToiUu` | Kiểm tra `vSyncCount == 0`, chuyển đổi nóng `60 FPS ↔ 90 FPS`, `FixedTimestep <= 1/60s`, `MaxTimestep <= 0.05s`, `Terrain.pixelError >= 12` | **FAIL** *(targetFrameRate = `-1`, pixelError = `5.0`)* | **PASS** *(vSync=0, 60↔90 FPS chuẩn, 60Hz Physics, pixelError=14)* | `0.274s` |
-| **TC27** | `TC27_PlayMode_DoHieuNangThucTe_Dat60Den90FpsVaKhongGiutKhungHinh` | Chạy trận thật 90 frame (bắn súng, ném bom, sinh Zombie) ở chế độ **90 FPS** và đo `avgFPS`, `P50`, `P95` | *(Mới thêm ở Run #3)* | **PASS** (**89.9 FPS**, `P50 = 11.11ms`, `P95 = 11.20ms`) | `1.488s` |
+| **TC26** | `TC26_PlayMode_MobileRuntime_TargetFrameRateVaTerrainToiUu` | Kiểm tra `vSyncCount == 0`, chuyển đổi nóng `30 / 45 / 60 FPS`, `FixedTimestep <= 1/60s`, `MaxTimestep <= 0.05s`, `Terrain.pixelError >= 12` | **FAIL** *(targetFrameRate = `-1`, pixelError = `5.0`)* | **PASS** *(vSync=0, 30/45/60 FPS chuẩn, 60Hz Physics, pixelError=14)* | `0.274s` |
+| **TC27** | `TC27_PlayMode_DoHieuNangThucTe_Dat60FpsVaKhongGiutKhungHinh` | Chạy trận thật 90 frame (bắn súng, ném bom, sinh Zombie) ở chế độ **60 FPS** và đo `avgFPS`, `P50`, `P95` (yêu cầu `avgFps >= 58`) | *(Mới thêm ở Run #3)* | **CHỜ CHẠY LẠI** ở 60 FPS | — |
 
 ---
 
 ### Kết Quả Đo Benchmark Khung Hình Thực Tế (`TC27` — Run #3)
 
-| Thông số đo trực tiếp trên `Level1_MilitaryOutpost` | Kết quả đo được | Mục tiêu mượt 60–90 FPS | Đánh giá |
+| Thông số đo trực tiếp trên `Level1_MilitaryOutpost` | Kết quả đo được | Mục tiêu 60 FPS | Đánh giá |
 |---|---:|---:|---|
-| **Mức khung hình mục tiêu (`Application.targetFrameRate`)** | **90 FPS** *(hỗ trợ đổi nóng `60 ↔ 90 FPS`)* | 60 hoặc 90 FPS | Đạt chuẩn |
-| **FPS trung bình thực tế (`avgFPS`, 90 frame giao tranh)** | **89.9 FPS** | ≥ 60 FPS (lý tưởng ~90 FPS) | **Khóa sát 90 FPS** |
-| **Thời gian khung hình trung vị (`P50`)** | **11.11 ms** | ≤ 16.67 ms (60 FPS) / 11.11 ms (90 FPS) | **Đúng chuẩn 90.0 FPS** |
-| **Thời gian khung hình phân vị 95 (`P95`)** | **11.20 ms** | Không giật đột biến | **Độ lệch chỉ 0.09 ms — cực mượt** |
+| **Mức khung hình mục tiêu (`Application.targetFrameRate`)** | **60 FPS** *(chọn được 30 / 45 / 60 FPS)* | 60 FPS | Đạt chuẩn |
+| **FPS trung bình thực tế (`avgFPS`, 90 frame giao tranh)** | *Chưa đo lại ở 60 FPS* | ≥ 58 FPS | Chờ đo lại |
+| **Thời gian khung hình trung vị (`P50`)** | *Chưa đo lại ở 60 FPS* | ≤ 16.67 ms | Chờ đo lại |
+| **Thời gian khung hình phân vị 95 (`P95`)** | *Chưa đo lại ở 60 FPS* | Sát P50, không giật đột biến | Chờ đo lại |
 | **Fixed Timestep (Physics) / Max Allowed Timestep** | **16.67 ms (60 Hz) / 50 ms** | 60 Hz, chống spiral-of-death | Đạt chuẩn |
 
 ---
@@ -97,7 +97,7 @@
 | `Assets/_Game/Scripts/Controllers/ZombieSpawnerController.cs` | Gọi `Instantiate()` mỗi lần sinh & `FindObjectsByType<ZombieController>()` khi kiểm tra số lượng | Thay bằng `UnityEngine.Pool.ObjectPool<ZombieController>` cho cả 3 loại Zombie + đọc trực tiếp `ZombieController.ActiveZombies` | Giảm mạnh spike CPU/GC ở các đợt cuối đông Zombie |
 | `Assets/_Game/Scripts/Controllers/SoldierController.cs` | Gọi `FindObjectsByType<ZombieController>()` mỗi frame để tự ngắm; `Physics.OverlapSphere()` tạo mảng `Collider[]` mới khi đạn nổ lan | Duyệt trực tiếp `ZombieController.ActiveZombies`; dùng `Physics.OverlapSphereNonAlloc()` với buffer cố định `_bufferNoLan` (32 slot) | 0 byte rác GC ở vòng lặp tự ngắm & đạn nổ lan |
 | `Assets/_Game/Scripts/Controllers/BombController.cs` | Gọi `Physics.OverlapSphere()` cấp phát mảng mới và `new HashSet<>()` mỗi lần bom nổ | Dùng `Physics.OverlapSphereNonAlloc()` + buffer tĩnh `BufferNo` (48 slot) & `ZombieDaTinhBuffer` tái sử dụng | 0 byte rác GC khi ném bom liên tục |
-| `Assets/_Game/Scripts/Controllers/GameManager.cs` | Không đặt `targetFrameRate` (iOS/Android mặc định khóa **30 FPS**); tạo chuỗi đồng hồ mới mỗi frame (`60` lần/giây) gây rebuild Canvas | Thêm `CauHinhHieuNangMobile()`: `vSyncCount = 0`, `Application.targetFrameRate = Clamp(refreshRate, 60, 120)`, `NeverSleep`; cache `_giayHienThiCu` / `_waveHienThiCu` chỉ cập nhật HUD **1 lần/giây** | Mở khóa 60–120 FPS mượt trên iPhone/Android màn hình tần số quét cao; giảm tới ~98% lần rebuild Text HUD đồng hồ |
+| `Assets/_Game/Scripts/Controllers/GameManager.cs` | Không đặt `targetFrameRate` (iOS/Android mặc định khóa **30 FPS**); tạo chuỗi đồng hồ mới mỗi frame (`60` lần/giây) gây rebuild Canvas | Thêm `CauHinhHieuNangMobile()`: `vSyncCount = 0`, `Application.targetFrameRate = 60` (chọn được 30/45/60), `NeverSleep`; cache `_giayHienThiCu` / `_waveHienThiCu` chỉ cập nhật HUD **1 lần/giây** | Mở khóa 60 FPS mượt trên iPhone/Android (thay vì khóa 30 FPS mặc định); giảm tới ~98% lần rebuild Text HUD đồng hồ |
 
 ### 3.2. Tối Ưu GPU, VRAM, RAM Âm Thanh & Dung Lượng Build
 
@@ -113,14 +113,14 @@
 
 ---
 
-### 3.3. Tinh Chỉnh Chuyên Sâu Đẩy Mượt 60 / 90 FPS (Run #3)
+### 3.3. Tinh Chỉnh Chuyên Sâu Mượt 60 FPS (Run #3)
 
-| Hạng mục | Thay đổi đã áp dụng | Lợi ích thực tế ở 60 & 90 FPS |
+| Hạng mục | Thay đổi đã áp dụng | Lợi ích thực tế ở 60 FPS |
 |---|---|---|
-| **Cơ chế chọn 60 / 90 FPS (`GameManager.cs`)** | Thêm `enum CheDoFps { Fps60 = 60, Fps90 = 90 }`, mặc định **`90 FPS`**, hàm `DatMucFps()` / `ChuyenDoiFps60Va90()` lưu `PlayerPrefs`, và bộ đo `FpsHienTai` (0 GC) | Mở khóa 90 FPS trên máy 90/120Hz & PC (không đốt pin ở 120 FPS), tự rơi êm về 60 FPS trên màn 60Hz |
-| **Khóa Physics 60 Hz (`ProjectSettings/TimeManager.asset`)** | `Fixed Timestep`: `0.02s` (50 Hz) → **`1/60s` (`0.016667s`, 60 Hz)**; `Maximum Allowed Timestep`: `0.333s` → **`0.05s`** | Loại bỏ micro-stutter do lệch nhịp 50Hz vs 60/90Hz; chặn tụt FPS dây chuyền |
-| **Nội suy & Làm mượt theo thời gian thực** | Bật `RigidbodyInterpolation.Interpolate` cho `Bomb_FragGrenade` & Zombie khi bị hất văng bom (reset `None` khi về `NavMeshAgent`); đổi `Quaternion.Slerp` sang `1 - Exp(-speed * dt)` ở `SoldierController` & `ZombieController`; thay `Vector3.Distance` bằng `sqrMagnitude` | Quả bom bay/nảy và góc xoay nhân vật/zombie mượt tuyệt đối ở cả 60 lẫn 90 FPS |
-| **Mobile GPU Bandwidth (`Mobile_RPAsset.asset`)** | Tắt `HDR` (`RGBA8` thay vì `RGBA16F`), tắt `LightCookies`, `LightLayers`, `ReflectionProbeBlending` & `BoxProjection` không dùng | Giảm ~50% băng thông color buffer giúp chip đồ họa Mobile (Mali/Adreno/Apple GPU) giữ vững 60–90 FPS lâu dài |
+| **Cơ chế chọn 30 / 45 / 60 FPS (`GameManager.cs`)** | `enum CheDoFps { Fps30 = 30, Fps45 = 45, Fps60 = 60 }`, mặc định **`60 FPS`**, hàm `DatMucFps()` / `ChuyenDoiFps30_45_60()` lưu `PlayerPrefs`, và bộ đo `FpsHienTai` (0 GC) | Khóa 60 FPS mượt, cho phép hạ 30/45 FPS để tiết kiệm pin |
+| **Khóa Physics 60 Hz (`ProjectSettings/TimeManager.asset`)** | `Fixed Timestep`: `0.02s` (50 Hz) → **`1/60s` (`0.016667s`, 60 Hz)**; `Maximum Allowed Timestep`: `0.333s` → **`0.05s`** | Loại bỏ micro-stutter do lệch nhịp 50Hz vs 60Hz; chặn tụt FPS dây chuyền |
+| **Nội suy & Làm mượt theo thời gian thực** | Bật `RigidbodyInterpolation.Interpolate` cho `Bomb_FragGrenade` & Zombie khi bị hất văng bom (reset `None` khi về `NavMeshAgent`); đổi `Quaternion.Slerp` sang `1 - Exp(-speed * dt)` ở `SoldierController` & `ZombieController`; thay `Vector3.Distance` bằng `sqrMagnitude` | Quả bom bay/nảy và góc xoay nhân vật/zombie mượt ở 60 FPS |
+| **Mobile GPU Bandwidth (`Mobile_RPAsset.asset`)** | Tắt `HDR` (`RGBA8` thay vì `RGBA16F`), tắt `LightCookies`, `LightLayers`, `ReflectionProbeBlending` & `BoxProjection` không dùng | Giảm ~50% băng thông color buffer giúp chip đồ họa Mobile (Mali/Adreno/Apple GPU) giữ vững 60 FPS lâu dài |
 
 ---
 

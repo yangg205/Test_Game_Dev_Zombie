@@ -185,7 +185,7 @@ namespace ZombieWar.Tests.PlayMode
         /// </summary>
         [UnityTest, Category("06_ToiUu_Mobile")]
         [Description("Benchmark 90 frame chiến đấu thực tế (bắn súng + ném bom) ở mức 60 FPS: yêu cầu avgFps >= 58 FPS và xuất chỉ số P50/P95.")]
-        public IEnumerator TC27_PlayMode_DoHieuNangThucTe_Dat60Den90FpsVaKhongGiutKhungHinh()
+        public IEnumerator TC27_PlayMode_DoHieuNangThucTe_Dat60FpsVaKhongGiutKhungHinh()
         {
             // 1. CHUẨN BỊ (Arrange): Khởi động 15 frame warm-up bỏ qua chi phí nạp shader frame đầu
             GameManager.Instance.DatMucFps(CheDoFps.Fps60, false);
