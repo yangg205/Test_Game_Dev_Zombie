@@ -157,19 +157,35 @@ namespace ZombieWar.Tests.EditMode
         }
 
         /// <summary>
-        /// Vấn đề kiểm tra: Toàn bộ Texture trong Assets/_Game có MaxSize <= 1024, tắt Read/Write và bật nén ASTC cho iOS & Android.
-        /// Rủi ro nếu lỗi: Texture 2K/4K không nén làm tràn VRAM trên iPhone tầm trung và phình dung lượng file IPA.
+        /// Vấn đề kiểm tra: Toàn bộ Texture được tham chiếu bởi cả 2 màn chơi (kể cả _ExternalAssets) đều <= 1024px, tắt Read/Write và bật nén ASTC iOS/Android.
+        /// Rủi ro nếu lỗi: Texture 4K/2K chưa nén trong gói Asset Store làm ngốn >2 GB RAM và gây văng game (OOM) khi chuyển sang Màn 2 trên iOS/Android.
         /// </summary>
         [Test, Category("06_ToiUu_Mobile")]
-        [Description("Kiểm tra toàn bộ Texture game <= 1024px, tắt Read/Write (tránh nhân đôi RAM) và bật nén ASTC cho Android/iOS.")]
+        [Description("Kiểm tra 100% Texture trong Assets/_Game và toàn bộ Texture mà Level1/Level2 sử dụng đều <= 1024px, tắt Read/Write và nén ASTC Android/iOS.")]
         public void TC17_MobileOptimize_TexturesGame_MaxSizeToiUuVaCoNenASTCChoAndroidIOS()
         {
-            var guids = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/_Game" });
+            var checkedPaths = new System.Collections.Generic.HashSet<string>();
+            foreach (var g in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/_Game" }))
+                checkedPaths.Add(AssetDatabase.GUIDToAssetPath(g));
+
+            string[] scenePaths =
+            {
+                "Assets/_Game/Scenes/Level1_MilitaryOutpost.unity",
+                "Assets/_Game/Scenes/Level2_HillFortress.unity"
+            };
+            foreach (var sp in scenePaths)
+            {
+                foreach (var dep in AssetDatabase.GetDependencies(sp, true))
+                {
+                    if (dep.StartsWith("Assets/") && !dep.StartsWith("Assets/TextMesh Pro/"))
+                        checkedPaths.Add(dep);
+                }
+            }
+
             int overSize = 0, readable = 0, missingAndroidAstc = 0, missingIosAstc = 0;
 
-            foreach (var g in guids)
+            foreach (var p in checkedPaths)
             {
-                string p = AssetDatabase.GUIDToAssetPath(g);
                 var imp = AssetImporter.GetAtPath(p) as TextureImporter;
                 if (imp == null) continue;
 
@@ -182,7 +198,7 @@ namespace ZombieWar.Tests.EditMode
                 if (!iosSet.overridden || !iosSet.format.ToString().Contains("ASTC")) missingIosAstc++;
             }
 
-            Assert.AreEqual(0, overSize, $"Có {overSize} texture trong Assets/_Game để maxTextureSize > 1024");
+            Assert.AreEqual(0, overSize, $"Có {overSize} texture sử dụng trong 2 màn chơi để maxTextureSize > 1024 (nguy cơ văng OOM Mobile)");
             Assert.AreEqual(0, readable, $"Có {readable} texture bật Read/Write Enabled gây nhân đôi RAM");
             Assert.AreEqual(0, missingAndroidAstc, $"Có {missingAndroidAstc} texture thiếu cấu hình nén ASTC riêng cho Android");
             Assert.AreEqual(0, missingIosAstc, $"Có {missingIosAstc} texture thiếu cấu hình nén ASTC riêng cho iOS");
