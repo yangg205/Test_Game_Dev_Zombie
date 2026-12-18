@@ -4,12 +4,17 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Tên tag GitHub Release chứa file Build_iOS.zip (vd: ios-v1)"
-        required: true
+        description: "Tag GitHub Release chứa file .zip (để trống = tự lấy Release mới nhất có file .zip)"
+        required: false
         type: string
-        default: "ios-v1"
+        default: ""
+      zip_url:
+        description: "Tùy chọn: Link tải trực tiếp file Build_iOS.zip (bỏ qua GitHub Release nếu điền)"
+        required: false
+        type: string
+        default: ""
       zip_filename:
-        description: "Tên file zip đính kèm trong Release (để trống = tự lấy file .zip đầu tiên)"
+        description: "Tên file zip trong Release (để trống = tự lấy file .zip đầu tiên)"
         required: false
         type: string
         default: ""
@@ -26,6 +31,7 @@ jobs:
   build-unsigned-ipa:
     name: Compile Xcode Project -> Unsigned IPA (macOS)
     runs-on: macos-latest
+    timeout-minutes: 45
 
     steps:
       - name: Kiểm tra phiên bản Xcode trên runner macOS
@@ -33,39 +39,112 @@ jobs:
           xcodebuild -version
           ls -la /Applications | grep -i xcode || true
 
-      - name: Tải Build_iOS.zip từ GitHub Release
+      - name: Tải Build_iOS.zip (tự động dò Release hoặc link trực tiếp)
+        id: download
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
+          REPO: ${{ github.repository }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+          INPUT_URL: ${{ inputs.zip_url }}
           ZIP_NAME: ${{ inputs.zip_filename }}
         run: |
-          mkdir -p "$RUNNER_TEMP/ios_work/download" "$RUNNER_TEMP/ios_work/src"
-          if [ -n "$ZIP_NAME" ]; then
-            gh release download "$RELEASE_TAG" \
-              --repo "${{ github.repository }}" \
-              --pattern "$ZIP_NAME" \
-              --dir "$RUNNER_TEMP/ios_work/download"
+          set -euo pipefail
+          DL_DIR="$RUNNER_TEMP/ios_work/download"
+          SRC_DIR="$RUNNER_TEMP/ios_work/src"
+          mkdir -p "$DL_DIR" "$SRC_DIR"
+
+          if [ -n "$INPUT_URL" ]; then
+            echo "📥 Đang tải Build_iOS.zip từ link trực tiếp..."
+            curl -fL --retry 3 --output "$DL_DIR/Build_iOS.zip" "$INPUT_URL"
+            echo "resolved_tag=" >> "$GITHUB_OUTPUT"
           else
-            gh release download "$RELEASE_TAG" \
-              --repo "${{ github.repository }}" \
-              --pattern "*.zip" \
-              --dir "$RUNNER_TEMP/ios_work/download"
+            echo "🔍 Đang kiểm tra danh sách GitHub Releases của $REPO..."
+            gh api "repos/$REPO/releases?per_page=30" > "$DL_DIR/releases.json"
+
+            PICKED=$(RELEASES_FILE="$DL_DIR/releases.json" INPUT_TAG="$INPUT_TAG" ZIP_NAME="$ZIP_NAME" python3 - <<'PY'
+          import json, os, sys
+          with open(os.environ["RELEASES_FILE"], "r", encoding="utf-8") as f:
+              rels = json.load(f) or []
+          want_tag = os.environ.get("INPUT_TAG", "").strip()
+          want_name = os.environ.get("ZIP_NAME", "").strip().lower()
+
+          def find_zip(rel):
+              for a in rel.get("assets", []):
+                  name = a.get("name", "")
+                  if want_name:
+                      if name.lower() == want_name:
+                          return a
+                  elif name.lower().endswith(".zip"):
+                      return a
+              return None
+
+          chosen_rel, chosen_asset = None, None
+          if want_tag:
+              for r in rels:
+                  if r.get("tag_name") == want_tag:
+                      a = find_zip(r)
+                      if a:
+                          chosen_rel, chosen_asset = r, a
+                          break
+
+          if not chosen_asset:
+              for r in rels:
+                  a = find_zip(r)
+                  if a:
+                      chosen_rel, chosen_asset = r, a
+                      break
+
+          if not chosen_asset:
+              print("NONE")
+              print("Danh sach Releases hien co:", [
+                  {"tag": r.get("tag_name"), "draft": r.get("draft"), "assets": [a.get("name") for a in r.get("assets", [])]}
+                  for r in rels
+              ], file=sys.stderr)
+              sys.exit(0)
+
+          print(f"{chosen_rel.get('tag_name', '')}|{chosen_asset.get('id', '')}|{chosen_asset.get('name', '')}")
+          PY
+            )
+
+            if [ "$PICKED" = "NONE" ] || [ -z "$PICKED" ]; then
+              echo "❌ KHÔNG TÌM THẤY FILE .ZIP TRONG BẤT KỲ GITHUB RELEASE NÀO!"
+              echo "👉 Cách khắc phục:"
+              echo "   1. Mở tab Releases của repo -> bấm 'Draft a new release' -> tạo tag (vd: ios-v1)."
+              echo "   2. Kéo thả file Build_iOS.zip (xuất từ Unity -> ZombieWar -> Build iOS Xcode Project rồi nén lại) vào mục Attach binaries."
+              echo "   3. Bấm 'Publish release' rồi chạy lại workflow này (hoặc dán link tải trực tiếp vào ô zip_url)."
+              exit 1
+            fi
+
+            IFS='|' read -r RESOLVED_TAG ASSET_ID ASSET_NAME <<< "$PICKED"
+            echo "✅ Đã tìm thấy asset '$ASSET_NAME' (ID=$ASSET_ID) trong Release tag '$RESOLVED_TAG'"
+            echo "resolved_tag=$RESOLVED_TAG" >> "$GITHUB_OUTPUT"
+
+            # Tải qua GitHub API (hỗ trợ cả repo Private lẫn Release dạng Draft!)
+            curl -fL --retry 3 \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/octet-stream" \
+              -o "$DL_DIR/$ASSET_NAME" \
+              "https://api.github.com/repos/$REPO/releases/assets/$ASSET_ID"
           fi
-          ls -lh "$RUNNER_TEMP/ios_work/download"
-          ZIP_FILE=$(find "$RUNNER_TEMP/ios_work/download" -maxdepth 1 -name "*.zip" | head -n 1)
+
+          ls -lh "$DL_DIR"
+          ZIP_FILE=$(find "$DL_DIR" -maxdepth 1 -iname "*.zip" | head -n 1)
           if [ -z "$ZIP_FILE" ]; then
-            echo "❌ Không tìm thấy file .zip trong Release tag '$RELEASE_TAG'!"
+            echo "❌ Không tìm thấy file .zip sau khi tải!"
             exit 1
           fi
-          echo "Giải nén: $ZIP_FILE"
-          unzip -q "$ZIP_FILE" -d "$RUNNER_TEMP/ios_work/src"
+
+          echo "📦 Kiểm tra & giải nén: $ZIP_FILE"
+          unzip -q -o "$ZIP_FILE" -d "$SRC_DIR"
 
       - name: Tìm Unity-iPhone.xcodeproj & cấp quyền thực thi script (fix zip từ Windows)
         id: locate
         run: |
-          XCODE_PROJ=$(find "$RUNNER_TEMP/ios_work/src" -maxdepth 4 -name "Unity-iPhone.xcodeproj" | head -n 1)
+          set -euo pipefail
+          XCODE_PROJ=$(find "$RUNNER_TEMP/ios_work/src" -maxdepth 5 -name "Unity-iPhone.xcodeproj" | head -n 1)
           if [ -z "$XCODE_PROJ" ]; then
             echo "❌ Không tìm thấy Unity-iPhone.xcodeproj trong file zip!"
+            echo "Cấu trúc bên trong zip:"
             find "$RUNNER_TEMP/ios_work/src" -maxdepth 3
             exit 1
           fi
@@ -74,12 +153,12 @@ jobs:
           echo "xcode_proj=$XCODE_PROJ" >> "$GITHUB_OUTPUT"
           echo "✅ Tìm thấy Xcode project tại: $XCODE_PROJ"
 
-          # Khi nén thư mục Build_iOS trên Windows, các file .sh và MapFileParser mất quyền +x trên macOS
-          find "$XCODE_DIR" -type f \( -name "*.sh" -o -name "MapFileParser*" -o -name "usymtool*" \) -exec chmod +x {} +
+          # Khi nén thư mục Builds/iOS trên Windows, file script & tool mất quyền +x trên macOS
+          find "$XCODE_DIR" -type f \( -name "*.sh" -o -name "MapFileParser*" -o -name "usymtool*" -o -name "il2cpp*" \) -exec chmod +x {} + || true
 
           # Nếu dự án có CocoaPods (Podfile), tự chạy pod install
           if [ -f "$XCODE_DIR/Podfile" ]; then
-            echo "Phát hiện Podfile -> chạy pod install..."
+            echo "📦 Phát hiện Podfile -> chạy pod install..."
             (cd "$XCODE_DIR" && pod install)
             XCODE_WS=$(find "$XCODE_DIR" -maxdepth 1 -name "*.xcworkspace" | head -n 1)
             if [ -n "$XCODE_WS" ]; then
@@ -93,6 +172,7 @@ jobs:
           XCODE_PROJ: ${{ steps.locate.outputs.xcode_proj }}
           XCODE_WS: ${{ steps.locate.outputs.xcode_ws }}
         run: |
+          set -euo pipefail
           DERIVED_DIR="$RUNNER_TEMP/ios_work/derived"
           mkdir -p "$DERIVED_DIR"
 
@@ -114,6 +194,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             AD_HOC_CODE_SIGNING_ALLOWED=YES \
             ENABLE_BITCODE=NO \
+            ENABLE_USER_SCRIPT_SANDBOXING=NO \
             DEVELOPMENT_TEAM="" \
             clean build
 
@@ -122,11 +203,15 @@ jobs:
         env:
           IPA_NAME: ${{ inputs.ipa_name }}
         run: |
+          set -euo pipefail
           PRODUCTS_DIR="$RUNNER_TEMP/ios_work/derived/Build/Products/Release-iphoneos"
-          APP_PATH=$(find "$PRODUCTS_DIR" -maxdepth 1 -name "*.app" | head -n 1)
+          APP_PATH=$(find "$PRODUCTS_DIR" -maxdepth 2 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            APP_PATH=$(find "$RUNNER_TEMP/ios_work/derived/Build/Products" -maxdepth 3 -name "*.app" | head -n 1)
+          fi
           if [ -z "$APP_PATH" ]; then
             echo "❌ Không tìm thấy file .app sau khi build!"
-            ls -la "$PRODUCTS_DIR" || true
+            find "$RUNNER_TEMP/ios_work/derived/Build/Products" -maxdepth 3 || true
             exit 1
           fi
 
@@ -148,13 +233,13 @@ jobs:
           path: ${{ steps.package.outputs.ipa_file }}
           retention-days: 14
 
-      - name: Đính kèm file .ipa ngược lại lên GitHub Release để tải 1-click
+      - name: Đính kèm file .ipa ngược lại lên GitHub Release (nếu có tag)
+        if: ${{ steps.download.outputs.resolved_tag != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_TAG: ${{ steps.download.outputs.resolved_tag }}
           IPA_FILE: ${{ steps.package.outputs.ipa_file }}
         run: |
           gh release upload "$RELEASE_TAG" "$IPA_FILE" \
             --repo "${{ github.repository }}" \
-            --clobber
-          echo "✅ Đã tải lên thành công! Bạn có thể tải file .ipa trực tiếp ở trang Release '$RELEASE_TAG' hoặc mục Artifacts."
+            --clobber || echo "⚠️ Không đính kèm được lên Release '$RELEASE_TAG', bạn vẫn có thể tải file .ipa ngay tại mục Artifacts bên dưới!"
