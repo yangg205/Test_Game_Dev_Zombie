@@ -14,7 +14,7 @@ namespace ZombieWar.Models
     }
 
     /// <summary>
-    /// [MVC - MODEL] Dữ liệu chỉ số chiến đấu và thông số vật lý thực tế của từng Zombie.
+    /// Dữ liệu chỉ số chiến đấu và thông số vật lý thực tế của từng Zombie.
     /// </summary>
     [Serializable]
     public class ZombieModel

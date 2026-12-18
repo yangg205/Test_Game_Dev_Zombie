@@ -6,7 +6,7 @@ using ZombieWar.Views;
 namespace ZombieWar.Controllers
 {
     /// <summary>
-    /// [CONTROLLER - BÀN VŨ KHÍ & VÙNG XANH] Hiển thị bàn trưng bày toàn bộ súng trong dự án cùng vùng vòng tròn xanh lá phát sáng.
+    /// Hiển thị bàn trưng bày toàn bộ súng trong dự án cùng vùng vòng tròn xanh lá phát sáng.
     /// Khi người chơi đi vào vùng xanh (đặc biệt trong 30 giây chuẩn bị), UI Kho Vũ Khí / Inventory tự bật lên để chọn súng.
     /// </summary>
     public class ArmoryZoneController : MonoBehaviour

@@ -10,7 +10,7 @@ using ZombieWar.Views;
 namespace ZombieWar.Controllers
 {
     /// <summary>
-    /// [MVC - CONTROLLER ZOMBIE] Điều khiển AI đuổi theo người lính bằng NavMeshAgent,
+    /// Điều khiển AI đuổi theo người lính bằng NavMeshAgent,
     /// chuyển giao mượt sang Dynamic Rigidbody khi trúng bom nổ, và kích hoạt hiệu ứng Dissolve qua ZombieView.
     /// Hỗ trợ danh sách tĩnh ActiveZombies (tránh FindObjectsByType mỗi frame) và Object Pooling cho Mobile.
     /// </summary>
@@ -22,11 +22,11 @@ namespace ZombieWar.Controllers
     {
         public static readonly List<ZombieController> ActiveZombies = new List<ZombieController>(48);
 
-        [Header("Dữ liệu Zombie (MVC - Model)")]
+        [Header("Dữ liệu Zombie")]
         [Tooltip("Chỉ số máu, tốc độ, khối lượng vật lý và thời gian tan biến")]
         [SerializeField] private ZombieModel model = new ZombieModel();
 
-        [Header("Tham chiếu hiển thị (MVC - View)")]
+        [Header("Tham chiếu hiển thị")]
         [SerializeField] private ZombieView view;
 
         public event Action<ZombieController> OnSanSangThuHoi;

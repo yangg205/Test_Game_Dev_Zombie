@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ZombieWar.Views
 {
     /// <summary>
-    /// [MVC - VIEW] Chịu trách nhiệm hiển thị của Zombie:
+    /// Chịu trách nhiệm hiển thị của Zombie:
     /// Animator (1D Blend Tree chạy + Layer 1 vươn tay/vồ), nháy sáng trúng đạn và Shader Dissolve qua MaterialPropertyBlock.
     /// </summary>
     public class ZombieView : MonoBehaviour

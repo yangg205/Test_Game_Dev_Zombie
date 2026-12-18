@@ -4,7 +4,7 @@ using Unity.Cinemachine;
 namespace ZombieWar.Controllers
 {
     /// <summary>
-    /// [MVC - CONTROLLER CAMERA] Quay camera 3D mượt quanh tiền đồn khi đang ở màn hình Menu chính,
+    /// Quay camera 3D mượt quanh tiền đồn khi đang ở màn hình Menu chính,
     /// sau đó chuyển cảnh mượt qua CinemachineBrain về góc nhìn Top-Down khi bắt đầu chiến đấu.
     /// </summary>
     public class MenuOrbitCamera : MonoBehaviour

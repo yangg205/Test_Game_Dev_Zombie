@@ -9,7 +9,7 @@ using ZombieWar.Services;
 namespace ZombieWar.Views
 {
     /// <summary>
-    /// [MVC - VIEW] Giao diện HUD & Menu theo phong cách Basic Tactical tối giản, đồng bộ 1 font chữ & màu sắc tinh gọn.
+    /// Giao diện HUD & Menu theo phong cách Basic Tactical tối giản, đồng bộ 1 font chữ & màu sắc tinh gọn.
     /// Thuần View: chỉ nhận dữ liệu hiển thị từ GameManager và phát sự kiện bấm nút ra ngoài.
     /// </summary>
     public class GameHUDView : MonoBehaviour

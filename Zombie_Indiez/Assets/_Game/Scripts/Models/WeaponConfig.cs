@@ -4,7 +4,7 @@ using UnityEngine.Serialization;
 namespace ZombieWar.Models
 {
     /// <summary>
-    /// [MVC - MODEL] Dữ liệu cấu hình cho từng khẩu súng (ScriptableObject).
+    /// Dữ liệu cấu hình cho từng khẩu súng (ScriptableObject).
     /// Cho phép tinh chỉnh toàn bộ thông số vũ khí trực tiếp trong Inspector mà không cần sửa code.
     /// </summary>
     [CreateAssetMenu(fileName = "WeaponConfig", menuName = "ZombieWar/Cấu Hình Vũ Khí (WeaponConfig)")]

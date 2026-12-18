@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ZombieWar.Views
 {
     /// <summary>
-    /// [VIEW - VFX DỰ BÁO QUỸ ĐẠO BOM] Hiển thị đường bay parabol (LineRenderer + hạt Particle chảy dọc quỹ đạo)
+    /// Hiển thị đường bay parabol (LineRenderer + hạt Particle chảy dọc quỹ đạo)
     /// kết hợp Raycast từng đoạn để phát hiện chính xác điểm bom rơi trên mặt đất / đồi / vật cản,
     /// kèm vòng tròn tâm rơi & vòng xem trước bán kính nổ. (0 GC allocation mỗi frame).
     /// </summary>

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ZombieWar.Models
 {
     /// <summary>
-    /// [MVC - MODEL] Dữ liệu thuần của Người Lính: máu, đi bộ/chạy nhanh & thể lực,
+    /// Dữ liệu thuần của Người Lính: máu, đi bộ/chạy nhanh & thể lực,
     /// bán kính tự ngắm chân thật, băng đạn & nạp đạn, hồi chiêu bom và trạng thái vũ khí.
     /// </summary>
     [Serializable]

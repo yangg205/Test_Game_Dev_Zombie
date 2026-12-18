@@ -8,7 +8,7 @@ using ZombieWar.Services;
 namespace ZombieWar.Controllers
 {
     /// <summary>
-    /// [MVC - CONTROLLER SPAWNER] Sinh zombie từ 6 hướng trên lưới NavMesh với nhịp độ tăng dần trong 3 phút,
+    /// Sinh zombie từ 6 hướng trên lưới NavMesh với nhịp độ tăng dần trong 3 phút,
     /// sử dụng ObjectPool cho cả 3 chủng Zombie để loại bỏ Instantiate/Destroy giật khung hình trên iOS & Android.
     /// </summary>
     public class ZombieSpawnerController : MonoBehaviour

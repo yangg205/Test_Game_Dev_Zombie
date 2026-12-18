@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ZombieWar.Views
 {
     /// <summary>
-    /// [MVC - VIEW] Tự động co giãn khung HUD theo vùng an toàn (Screen.safeArea) tránh tai thỏ/đục lỗ trên Mobile.
+    /// Tự động co giãn khung HUD theo vùng an toàn (Screen.safeArea) tránh tai thỏ/đục lỗ trên Mobile.
     /// Có lớp bảo vệ biên chống lỗi lệch HiDPI trong Unity Editor.
     /// </summary>
     [RequireComponent(typeof(RectTransform))]

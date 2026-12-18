@@ -17,7 +17,7 @@ namespace ZombieWar.Models
     }
 
     /// <summary>
-    /// [MVC - MODEL] Lưu trữ thuần dữ liệu & trạng thái của trận đấu (không chứa logic UI hay Scene).
+    /// Lưu trữ thuần dữ liệu & trạng thái của trận đấu (không chứa logic UI hay Scene).
     /// Mọi thay đổi đều phát event để GameManager (Controller) cập nhật sang GameHUDView (View).
     /// </summary>
     [Serializable]

@@ -7,7 +7,7 @@ using ZombieWar.Services;
 namespace ZombieWar.Controllers
 {
     /// <summary>
-    /// [CONTROLLER - CHU KỲ SÁNG TỐI] Điều khiển ánh sáng Ban Ngày -> Hoàng Hôn -> Ban Đêm theo tiến độ trận đấu 3 phút.
+    /// Điều khiển ánh sáng Ban Ngày -> Hoàng Hôn -> Ban Đêm theo tiến độ trận đấu 3 phút.
     /// Khi đêm xuống: trời tối dần sang ánh trăng lạnh, sương mù dày hơn, lửa trại & đèn pin chiến thuật sáng lên,
     /// kích hoạt nhạc nền dồn dập (157 BPM) và báo cho ZombieSpawner tăng mật độ zombie tràn vào.
     /// </summary>
