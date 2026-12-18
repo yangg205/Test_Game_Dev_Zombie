@@ -787,6 +787,71 @@ namespace ZombieWar.Tests.PlayMode
             var boss = spawner.SinhBossKhongLo(0.5f);
             Assert.IsNotNull(boss, "Màn 2 phải sinh được Giant Boss hợp lệ trên NavMesh đồi pháo đài");
             Assert.IsNotNull(GameObject.Find("NutTuDongNgam"), "Màn 2 phải có nút Tự Ngắm trên HUD");
+
+            int shadowLights = 0;
+            foreach (var l in Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
+                if (l.shadows != LightShadows.None) shadowLights++;
+            Assert.LessOrEqual(shadowLights, 1, $"Màn 2 chỉ được tối đa 1 đèn đổ bóng realtime (Directional), hiện có {shadowLights}");
+        }
+
+        /// <summary>
+        /// Vấn đề kiểm tra: Joystick sửa lỗi pivot tự chạy lên trên, phóng lớn, tự scale theo kích thước màn hình, di chuyển 360° mượt & hỗ trợ chạy nhanh 2 cách (nút CHẠY hoặc kéo xa >= 80%).
+        /// Rủi ro nếu lỗi: Chạm vào joystick nhân vật tự chạy lên trên, không đi xuống/trái được, hoặc kéo xa không kích hoạt chạy nhanh trên điện thoại.
+        /// </summary>
+        [UnityTest, Category("07_UI_Va_DieuKhien")]
+        [Description("Kiểm tra VirtualJoystick chuẩn tâm pivot(0.5,0.5), phóng lớn >= 320px, tự scale theo màn hình, chạm không tự chạy lên & kéo xa >= 80% tự chạy nhanh.")]
+        public IEnumerator TC45_PlayMode_JoystickChuanTam360_TuScaleManHinh_VaChayNhanhHaiCach()
+        {
+            GameManager.Instance.BatDauTranDau();
+            yield return null;
+
+            var joy = Object.FindAnyObjectByType<VirtualJoystick>();
+            var soldier = Object.FindAnyObjectByType<SoldierController>();
+            Assert.IsNotNull(joy, "Phải có VirtualJoystick trên HUD");
+            var jrt = joy.GetComponent<RectTransform>();
+
+            // 1. Pivot phải đúng tâm (0.5, 0.5), cố định vị trí (không tự nhích), dịch thoáng khỏi mép góc (>= 250, 225) & tự scale hợp lệ
+            Assert.AreEqual(0.5f, jrt.pivot.x, 0.01f, "Pivot X của VirtualJoystick phải = 0.5 (tránh lệch tọa độ tự đi lên)");
+            Assert.AreEqual(0.5f, jrt.pivot.y, 0.01f, "Pivot Y của VirtualJoystick phải = 0.5 (tránh lệch tọa độ tự đi lên)");
+            Assert.IsFalse(joy.TuDongCanTamTheoNgonTay, "Joystick phải ở chế độ CỐ ĐỊNH, không tự nhích vào trong khi chạm");
+            Assert.GreaterOrEqual(jrt.anchoredPosition.x, 250f, "Joystick cần dịch thoáng khỏi mép trái smartphone");
+            Assert.GreaterOrEqual(jrt.anchoredPosition.y, 225f, "Joystick cần dịch thoáng khỏi mép đáy smartphone");
+            Assert.GreaterOrEqual(jrt.sizeDelta.x, 320f, "Joystick cần được phóng lớn >= 320px cho điện thoại");
+            Assert.GreaterOrEqual(joy.TiLeManHinhHienTai, 0.85f);
+            Assert.LessOrEqual(joy.TiLeManHinhHienTai, 1.20f);
+
+            // 2. Chạm đúng tâm joystick cố định -> vị trí vòng nền giữ nguyên tuyệt đối & không tự chạy lên
+            Vector2 viTriCoDinh = jrt.anchoredPosition;
+            Vector3[] corners = new Vector3[4];
+            jrt.GetWorldCorners(corners);
+            Vector2 tamManHinh = (corners[0] + corners[2]) * 0.5f;
+            var evtDown = new PointerEventData(EventSystem.current) { pointerId = 55, position = tamManHinh };
+            joy.OnPointerDown(evtDown);
+            yield return null;
+            Assert.AreEqual(viTriCoDinh.x, jrt.anchoredPosition.x, 0.01f, "Chạm vào joystick cố định tuyệt đối không được nhích X");
+            Assert.AreEqual(viTriCoDinh.y, jrt.anchoredPosition.y, 0.01f, "Chạm vào joystick cố định tuyệt đối không được nhích Y");
+            Assert.AreEqual(0f, joy.HuongDiChuyen.magnitude, 0.01f, "Chạm vào tâm joystick không được tự chạy lên phía trên");
+            joy.DatLaiJoystick();
+
+            // 3. Kéo nhẹ xuống dưới (0.55 < ngưỡng 0.80) -> đi bộ xuống dưới, KHÔNG chạy nhanh
+            joy.GiaLapKeoTest(new Vector2(0f, -0.55f));
+            yield return null;
+            Assert.Less(joy.HuongDiChuyen.y, -0.35f, "Kéo xuống dưới phải trả về hướng đi xuống âm Y");
+            Assert.IsFalse(joy.DangKeoChayNhanh, "Kéo nhẹ 55% chỉ đi bộ, chưa chạy nhanh");
+
+            // 4. Kéo xa hết cỡ (0.95 >= ngưỡng 0.80) -> tự động kích hoạt CHẠY NHANH (cách 2 trên điện thoại)
+            joy.GiaLapKeoTest(new Vector2(-0.95f, 0f));
+            yield return null;
+            yield return null;
+            Assert.Less(joy.HuongDiChuyen.x, -0.80f, "Kéo sang trái phải trả về hướng âm X");
+            Assert.IsTrue(joy.DangKeoChayNhanh, "Kéo joystick đủ xa (>= 80%) phải bật DangKeoChayNhanh");
+            Assert.IsTrue(soldier.Model.DangChayNhanh, "SoldierModel phải tự chuyển sang trạng thái Chạy nhanh khi kéo joystick xa");
+
+            // 5. Nhả tay -> dừng sạch
+            joy.DatLaiJoystick();
+            yield return null;
+            Assert.IsFalse(joy.DangKeoChayNhanh);
+            Assert.AreEqual(0f, joy.HuongDiChuyen.magnitude, 0.001f);
         }
     }
 }
