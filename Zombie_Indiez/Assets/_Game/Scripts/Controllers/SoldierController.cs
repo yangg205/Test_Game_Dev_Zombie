@@ -7,14 +7,14 @@ using ZombieWar.Views;
 namespace ZombieWar.Controllers
 {
     /// <summary>
-    /// [MVC - CONTROLLER NGƯỜI LÍNH] Đọc Input (VirtualJoystick + HoldButton + Bàn phím),
+    /// Đọc Input (VirtualJoystick + HoldButton + Bàn phím),
     /// điều khiển di chuyển CharacterController (hỗ trợ leo dốc Màn 2), ngắm tự động, bắn 2 loại súng và ném bom parabol.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     [RequireComponent(typeof(SoldierView))]
     public class SoldierController : MonoBehaviour
     {
-        [Header("Dữ liệu nhân vật (MVC - Model)")]
+        [Header("Dữ liệu nhân vật")]
         [Tooltip("Thông số máu, tốc độ, trọng lực và ném bom")]
         [SerializeField] private SoldierModel model = new SoldierModel();
 
@@ -40,6 +40,7 @@ namespace ZombieWar.Controllers
         private readonly Collider[] _bufferNoLan = new Collider[32];
         private readonly RaycastHit[] _bufferXuyenThau = new RaycastHit[10];
         private float _vanTocRoiDoc;
+        private Vector3 _vanTocNgangHienTai;
         private float _thoiDiemBanKeTiep;
         private float _thoiGianGiuTuTheBan;
         private bool _dangTrongVungBomNo;
@@ -135,6 +136,7 @@ namespace ZombieWar.Controllers
             sprintButton?.ThaNut();
             _duBaoQuyDaoBom?.AnDuBao();
             _thoiGianGiuTuTheBan = 0f;
+            _vanTocNgangHienTai = Vector3.zero;
         }
 
         public bool BatTatTuDongNgam()
@@ -197,8 +199,9 @@ namespace ZombieWar.Controllers
 
             bool dangDiChuyen = diChuyenTheGioi.sqrMagnitude > 0.01f;
 
-            // 2. Cơ chế chạy nhanh (Shift / nút CHẠY trên HUD) + Thể lực
+            // 2. Cơ chế chạy nhanh (2 cách trên điện thoại: giữ nút CHẠY hoặc kéo Joystick đủ xa >= 80% + Shift trên PC)
             bool muonChay = (sprintButton != null && sprintButton.DangGiu)
+                         || (joystick != null && joystick.DangKeoChayNhanh)
                          || (kb != null && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed));
             bool dangChayNhanh = model.CapNhatChayVaTheLuc(muonChay, dangDiChuyen, Time.deltaTime);
 
@@ -207,7 +210,7 @@ namespace ZombieWar.Controllers
                         || (kb != null && kb.spaceKey.isPressed);
             bool dangTuTheBan = muonBan || _thoiGianGiuTuTheBan > 0f;
 
-            // 4. Di chuyển vật lý CharacterController (áp dụng lực hãm khối lượng thực tế của khẩu súng đang cầm!)
+            // 4. Di chuyển vật lý CharacterController (làm mượt gia tốc + áp dụng lực hãm khối lượng khẩu súng)
             if (_cc.isGrounded && _vanTocRoiDoc < 0f)
                 _vanTocRoiDoc = -3.2f;
             _vanTocRoiDoc += model.trongLucRoi * Time.deltaTime;
@@ -218,7 +221,13 @@ namespace ZombieWar.Controllers
             if (dangTuTheBan)
                 tocDoHienTai *= model.heSoTocDoKhiBan;
 
-            Vector3 vanToc = diChuyenTheGioi * tocDoHienTai + Vector3.up * _vanTocRoiDoc;
+            Vector3 vanTocNgangDich = diChuyenTheGioi * tocDoHienTai;
+            float heSoMuot = 1f - Mathf.Exp(-(dangDiChuyen ? 18f : 24f) * Time.deltaTime);
+            _vanTocNgangHienTai = Vector3.Lerp(_vanTocNgangHienTai, vanTocNgangDich, heSoMuot);
+            if (!dangDiChuyen && _vanTocNgangHienTai.sqrMagnitude < 0.002f)
+                _vanTocNgangHienTai = Vector3.zero;
+
+            Vector3 vanToc = _vanTocNgangHienTai + Vector3.up * _vanTocRoiDoc;
             _cc.Move(vanToc * Time.deltaTime);
 
             // 5. Chế độ Ngắm Zombie (BẬT: khóa 360° mọi zombie trong tầm không bị che khuất & tự xoay nhanh quay lại bắn | TẮT: hướng mặt & bắn theo hướng di chuyển)

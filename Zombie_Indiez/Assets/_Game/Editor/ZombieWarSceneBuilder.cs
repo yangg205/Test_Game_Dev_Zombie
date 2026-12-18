@@ -65,7 +65,7 @@ namespace ZombieWar.EditorTools
         private static TMP_FontAsset _titleVnFont;
         private static TMP_FontAsset _hudVnFont;
 
-        [MenuItem("ZombieWar/Dựng Lại Toàn Bộ Asset & 2 Màn Chơi (MVC)")]
+        [MenuItem("ZombieWar/Dựng Lại Toàn Bộ Asset & 2 Màn Chơi")]
         public static void RebuildAll()
         {
             ZombieWarAssetBuilder.BuildAllAssets();
@@ -138,7 +138,7 @@ namespace ZombieWar.EditorTools
 
             Vector3 playerPos = SnapOnTerrain(terrain, -1.2f, -0.5f, 0.08f);
 
-            BuildCoreMVCAndCombat(
+            BuildCoreCombat(
                 levelIndex: 1,
                 levelName: "MÀN 1 • TIỀN ĐỒN QUÂN SỰ",
                 nextLevelScene: "Level2_HillFortress",
@@ -192,7 +192,7 @@ namespace ZombieWar.EditorTools
 
             Vector3 playerPos = new Vector3(0.5f, 2.68f, 0.2f);
 
-            BuildCoreMVCAndCombat(
+            BuildCoreCombat(
                 levelIndex: 2,
                 levelName: "MÀN 2 • PHÁO ĐÀI ĐỒI CỔ",
                 nextLevelScene: "",
@@ -1329,9 +1329,9 @@ namespace ZombieWar.EditorTools
             armory.CauHinh(allWeapons, 4.2f, displayRoot.transform);
         }
 
-        // ==================== CỐT LÕI MVC, ÂM NHẠC THÍCH ỨNG & CHIẾN ĐẤU ====================
+        // ==================== CỐT LÕI HỆ THỐNG, ÂM NHẠC THÍCH ỨNG & CHIẾN ĐẤU ====================
 
-        private static void BuildCoreMVCAndCombat(
+        private static void BuildCoreCombat(
             int levelIndex,
             string levelName,
             string nextLevelScene,
@@ -1511,7 +1511,7 @@ namespace ZombieWar.EditorTools
             // 6. Giao diện Basic Tactical tối giản đồng bộ 1 font chữ, 1 phong cách & hiển thị đạn/thể lực
             var hudView = BuildBasicTacticalHUD(soldier, levelName, levelIndex);
 
-            // 7. Nối toàn bộ dây MVC vào GameManager
+            // 7. Nối toàn bộ tham chiếu vào GameManager
             gameManager.GanLienKetScene(hudView, soldier, spawner, menuOrbit);
         }
 
@@ -1738,10 +1738,14 @@ namespace ZombieWar.EditorTools
             StretchFull(bombWarnTxt.rectTransform);
             bombWarnGo.SetActive(false);
 
-            // 4. Góc Dưới-Trái: VirtualJoystick la bàn 8 mũi Gothic Bloodlines + Núm vòng tròn đỏ máu (phóng lớn tối ưu thao tác ngón cái iPhone)
+            // 4. Góc Dưới-Trái: VirtualJoystick CỐ ĐỊNH (332x332, pivot đúng tâm 0.5, 0.5, dịch thoáng khỏi mép góc smartphone) + tự scale theo màn hình + kéo xa tự chạy
             var joyBaseGo = CreateUIObject("VirtualJoystick", playLayer.transform);
             var joyBaseRect = joyBaseGo.GetComponent<RectTransform>();
-            AnchorCorner(joyBaseRect, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(44f, 38f), new Vector2(296f, 296f));
+            joyBaseRect.anchorMin = new Vector2(0f, 0f);
+            joyBaseRect.anchorMax = new Vector2(0f, 0f);
+            joyBaseRect.pivot = new Vector2(0.5f, 0.5f);
+            joyBaseRect.anchoredPosition = new Vector2(258f, 232f);
+            joyBaseRect.sizeDelta = new Vector2(332f, 332f);
             var joyBgImg = joyBaseGo.AddComponent<UnityEngine.UI.Image>();
             joyBgImg.sprite = roundCompassDk;
             joyBgImg.color = ZombieWarPalette.JoystickRing;
@@ -1752,7 +1756,7 @@ namespace ZombieWar.EditorTools
             joyKnobRect.anchorMin = new Vector2(0.5f, 0.5f);
             joyKnobRect.anchorMax = new Vector2(0.5f, 0.5f);
             joyKnobRect.pivot = new Vector2(0.5f, 0.5f);
-            joyKnobRect.sizeDelta = new Vector2(116f, 116f);
+            joyKnobRect.sizeDelta = new Vector2(132f, 132f);
             joyKnobRect.anchoredPosition = Vector2.zero;
             var knobImg = joyKnobGo.AddComponent<UnityEngine.UI.Image>();
             knobImg.sprite = roundRedRing;
@@ -1760,7 +1764,7 @@ namespace ZombieWar.EditorTools
             knobImg.raycastTarget = false;
 
             var joyComp = joyBaseGo.AddComponent<VirtualJoystick>();
-            joyComp.CauHinh(joyBaseRect, joyKnobRect, 96f);
+            joyComp.CauHinh(joyBaseRect, joyKnobRect, 112f);
 
             // 5. Góc Dưới-Phải: Khung Vũ Khí & Đạn phóng rộng rãi (476x138 — tách hẳn hàng thông số khối lượng không bị ghi đè!)
             var weaponCardGo = CreateBasicCard("NutDoiSung", playLayer.transform, btn1GreyDef, new Color(1f, 1f, 1f, 0.94f));
